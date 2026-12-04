@@ -13,6 +13,11 @@ const envSchema = z.object({
   NEON_STORAGE_BUCKET: z.string().min(1).default('uploads'),
   CLERK_PUBLISHABLE_KEY: z.string().min(1).optional(),
   CLERK_SECRET_KEY: z.string().min(1).optional(),
+  CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1).optional(),
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_MODEL: z.string().regex(/^[a-z0-9.-]+$/).default('gemini-3.8-flash'),
+  DAILY_USER_AI_LIMIT: z.coerce.number().int().positive().default(4),
+  DAILY_PROJECT_AI_LIMIT: z.coerce.number().int().positive().default(20),
 })
 
 export function readEnvironment() {

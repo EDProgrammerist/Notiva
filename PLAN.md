@@ -100,7 +100,7 @@ The landing page describes the study tool and its invitation requirement. Dashbo
 ## ASSUMPTIONS
 
 - Use Node.js 24 LTS, npm, and ESLint. Default to 10 questions at a single pilot difficulty.
-- Start with 5 MiB per image and 15 MiB total per upload. Pass supported iPhone formats directly once the selected model passes the smoke tests. [Gemini image formats](https://ai.google.dev/gemini-api/docs/image-understanding#supported-formats)
+- Start with 5 MiB per image and 14 MiB total per upload. The total leaves room for base64 encoding and instructions within Gemini’s 20 MB inline request limit. Pass supported iPhone formats directly once the selected model passes the smoke tests. [Gemini image limits](https://aistudio.google.com/docs/image-understanding#inline-image)
 - Start with the configurable `gemini-3.8-flash` model. Expect one transcription call and one generation call for a normal study flow. [Gemini model](https://aistudio.google.com/docs/models/gemini-3.8-flash)
 - Align the daily app limit with Gemini's Pacific-time reset and display it in the student's local time. Regeneration creates a separate quiz and uses quota. [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
 

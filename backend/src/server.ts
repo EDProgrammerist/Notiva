@@ -1,9 +1,18 @@
 import { createApp } from './app.js'
 import { readEnvironment } from './config/env.js'
 import { openServices } from './config/services.js'
+import { recoverStudyJobs } from './jobs/recover-study-jobs.js'
 
 const env = readEnvironment()
 const { database, storage } = openServices(env)
+try {
+  await recoverStudyJobs(database.db)
+} catch (error) {
+  console.error({ operation: 'recover study jobs', errorType: error instanceof Error ? error.name : 'UnknownError' })
+  storage.close()
+  await database.close()
+  process.exit(1)
+}
 const app = createApp(database.db, storage, env)
 
 const server = app.listen(env.PORT, () => {

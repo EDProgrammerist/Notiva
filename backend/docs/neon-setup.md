@@ -8,7 +8,8 @@ Run Neon commands from `backend/`. Use `neon init` to link the intended project 
 
 - Express uses the pooled `DATABASE_URL`. Drizzle migrations use `DATABASE_URL_UNPOOLED`. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
 - Object Storage uses `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. The optional `NEON_STORAGE_BUCKET` overrides the bucket name.
-- Set `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the server's environment to enable authenticated note reads. Use the same Clerk instance as the frontend and set `FRONTEND_URL` to the user's browser origin. [Clerk auth guide](clerk-auth.md)
+- Set `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the server's environment to enable the study endpoints. Use the same Clerk instance as the frontend and set `FRONTEND_URL` to the user's browser origin. Configure the `user.deleted` webhook with `CLERK_WEBHOOK_SIGNING_SECRET`. [Clerk auth guide](clerk-auth.md)
+- Set `GEMINI_API_KEY` in `backend/.env.local` for transcription and quiz generation. `GEMINI_MODEL` defaults to `gemini-3.8-flash`. Set `DAILY_USER_AI_LIMIT` and `DAILY_PROJECT_AI_LIMIT` using the project's quota in AI Studio. The defaults are 4 and 20 requests per Pacific day.
 
 ## Build and start
 
@@ -33,4 +34,4 @@ With Express running, use a second terminal from the repository root.
 npm --prefix backend run smoke:neon
 ```
 
-The smoke check expects HTTP 200 for readiness and HTTP 401 on the notes route without a bearer token. It inserts, reads, and removes a disposable note, checks owner scoping, then uploads and downloads a small test object and verifies deletion. The remaining notes, transcription, and quiz routes are specified in the [API draft](notes-api.md).
+The smoke check expects HTTP 200 for readiness and HTTP 401 on the notes route without a bearer token. It inserts, reads, and removes a disposable note, checks owner scoping, then uploads and downloads a small test object and verifies deletion. For a live study-flow check, sign in with an invited Clerk account, upload a non-sensitive note, edit the transcript, generate a quiz, submit it, and reopen the saved result. [Notes and Quizzes API](notes-api.md)

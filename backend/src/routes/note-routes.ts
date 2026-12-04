@@ -1,30 +1,16 @@
-import { clerkMiddleware } from '@clerk/express'
 import { Router } from 'express'
-import { listNotes } from '../controllers/note-controller.js'
+import { listNotes, noteController } from '../controllers/note-controller.js'
 import type { Database } from '../db/client.js'
-import { requireBearerToken, requireUser } from '../middlewares/auth-middleware.js'
+import { acceptPhotoUpload } from '../middlewares/upload-middleware.js'
+import type { noteService } from '../services/note-service.js'
 
-interface NoteAuthConfig {
-  publishableKey?: string
-  secretKey?: string
-  frontendUrl: string
-}
-
-export function noteRoutes(database: Database, auth: NoteAuthConfig) {
+export function noteRoutes(database: Database, notes: ReturnType<typeof noteService>) {
   const router = Router()
-  const { secretKey, publishableKey, frontendUrl } = auth
-
-  if (!secretKey || !publishableKey) {
-    router.get('/get-notes', requireBearerToken, (_request, response) => {
-      response.status(503).json({ code: 503, status: 'error', message: 'Authentication is unavailable' })
-    })
-    return router
-  }
-
-  router.get('/get-notes', requireBearerToken, clerkMiddleware({
-    publishableKey,
-    secretKey,
-    authorizedParties: [frontendUrl],
-  }), requireUser, listNotes(database))
+  const controller = noteController(notes)
+  router.get('/get-notes', listNotes(database))
+  router.post('/upload-notes', acceptPhotoUpload(), controller.upload)
+  router.get('/get-note/:id', controller.get)
+  router.post('/update-transcript/:id', controller.edit)
+  router.post('/delete-note/:id', controller.remove)
   return router
 }

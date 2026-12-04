@@ -8,17 +8,22 @@ type QuestionType = (typeof questionType.enumValues)[number]
 export const notes = pgTable('notes', {
   id: uuid().primaryKey().defaultRandom(),
   userId: text('user_id').notNull(),
+  requestId: uuid('request_id'),
   status: jobStatus().notNull().default('processing'),
   transcript: text(),
   pageCount: integer('page_count').notNull(),
   errorMessage: text('error_message'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [index('notes_user_created_idx').on(table.userId, table.createdAt)])
+}, (table) => [
+  index('notes_user_created_idx').on(table.userId, table.createdAt),
+  unique('notes_request_unique').on(table.userId, table.requestId),
+])
 
 export const quizzes = pgTable('quizzes', {
   id: uuid().primaryKey().defaultRandom(),
   userId: text('user_id').notNull(),
+  requestId: uuid('request_id'),
   noteId: uuid('note_id').notNull().references(() => notes.id, { onDelete: 'cascade' }),
   status: jobStatus().notNull().default('processing'),
   types: jsonb().$type<QuestionType[]>().notNull(),
@@ -28,7 +33,10 @@ export const quizzes = pgTable('quizzes', {
   errorMessage: text('error_message'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [index('quizzes_user_created_idx').on(table.userId, table.createdAt)])
+}, (table) => [
+  index('quizzes_user_created_idx').on(table.userId, table.createdAt),
+  unique('quizzes_request_unique').on(table.userId, table.requestId),
+])
 
 export const questions = pgTable('questions', {
   id: uuid().primaryKey().defaultRandom(),
