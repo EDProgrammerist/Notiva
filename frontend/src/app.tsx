@@ -1,4 +1,5 @@
 import { ClerkProvider } from '@clerk/react'
+import { shadcn } from '@clerk/ui/themes'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { HeaderAuthControls, ProtectedRoute, SignInLink } from '@/components/context/auth'
 import { DashboardPage } from '@/pages/app/dashboard'
@@ -13,6 +14,7 @@ export function App() {
       {publishableKey ? (
         <ClerkProvider
           publishableKey={publishableKey}
+          appearance={{ theme: shadcn }}
           signInUrl="/sign-in"
           signUpUrl="/sign-up"
           signInFallbackRedirectUrl="/app"
