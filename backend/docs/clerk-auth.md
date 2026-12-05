@@ -2,7 +2,11 @@
 
 Clerk owns accounts, passwords, email verification, and sessions. This API never sees a password. It only verifies the session token that the frontend sends, and uses the Clerk user ID as the owner of every note, quiz, and attempt.
 
-> **Status:** Clerk is the proposed authentication provider and is not yet finalized. If it is replaced, only the middleware in this file changes. Services and repositories only receive a `userId` string.
+## Google and Facebook sign-in
+
+In the Clerk Dashboard, select the instance used by the deployment. Set **Access mode** to **Open**. Under **SSO connections**, enable Google and Facebook for all users with sign-up and sign-in enabled. The prebuilt Clerk components at `/sign-in` and `/sign-up` display the enabled providers. [Clerk access modes](https://clerk.com/docs/guides/secure/restricting-access)
+
+Use the same Clerk development instance for the browser and API in a hosted preview. Google and Facebook use Clerk's shared credentials in development. A production instance uses your own domain and custom OAuth credentials from each provider. [Google setup](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google) · [Facebook setup](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/facebook)
 
 ## How it works
 

@@ -2,18 +2,18 @@
 
 ## Context
 
-Notes to Questions is a personal web project that turns photos of study notes into practice quizzes. The first release is an invite-only pilot for up to 10 adult college students in the Philippines. The repository has a React scaffold with empty application files and an Express setup guide. The goal is to deploy a working study flow with free services and an existing domain, then learn from a small group of real students.
+Notes to Questions is a personal web project that turns photos of study notes into practice quizzes. The first release is a small test with friends. Share a hosted link so they can try the study flow with their own notes and give feedback.
 
 ## Product & scope
 
 - **Users.** Adult college students who study from handwritten or printed notes.
 - **Main job.** Turn a set of notes into a quiz that helps the student recall what they studied and understand missed answers.
-- **V1 scope.** A public landing page, Clerk invitations and email-code sign-in, photo upload, transcript review, quiz generation, automatic scoring, saved quizzes and scores, retakes, and deletion.
-- **Later.** Public sign-up, pasted notes, PDFs, short-answer questions, difficulty controls, spaced repetition, and payment plans.
+- **V1 scope.** A public landing page, direct sign-up and sign-in with Google or Facebook through Clerk, photo upload, transcript review, quiz generation, automatic scoring, saved quizzes and scores, retakes, and deletion.
+- **Later.** Pasted notes, PDFs, short-answer questions, difficulty controls, spaced repetition, and payment plans.
 
 ## Core flows
 
-1. **First visit.** An invited student follows their Clerk invitation, signs in with an email code, and opens the study dashboard.
+1. **First visit.** A friend opens the shared link, creates an account or signs in with Google or Facebook, and lands on the study dashboard.
 2. **Upload notes.** The student selects up to five photos of clear handwriting or print in reading order. Accept JPEG, PNG, and WebP, with HEIC and HEIF included after live smoke tests. Explain free-tier Google data use before uploading.
 3. **Review the transcript.** Express starts transcription. React shows progress until the transcript is ready. The student can correct it or continue immediately. The app retains the text and releases the image buffers when processing ends.
 4. **Create a quiz.** The student requests 10–30 questions and chooses multiple choice, true/false, or both. Generate in the dominant language of the reviewed notes. If a request for 20 yields 12 supported questions, offer the 12 and explain the shortfall. Below 10, ask for more material.
@@ -60,7 +60,7 @@ Clerk is the account source. Use the verified Clerk user ID for ownership and in
 
 ## Auth
 
-- Clerk runs in invite-only mode with email codes. Manage pilot invites in the Clerk dashboard.
+- Set Clerk Access mode to Open and enable Google and Facebook under SSO connections for all users. The shared link allows anyone who receives it to sign up directly. [Clerk auth guide](backend/docs/clerk-auth.md)
 - The frontend sends Clerk session tokens as bearer headers. Express verifies the token and scopes every private read and write to the authenticated user. Return `401` for invalid sessions and `404` for resources outside the caller's ownership.
 - Verify the `user.deleted` webhook and make cleanup safe to repeat. [Clerk auth guide](backend/docs/clerk-auth.md)
 
@@ -74,7 +74,7 @@ Clerk is the account source. Use the verified Clerk user ID for ownership and in
 
 - Keep the Gemini key, Clerk secret and webhook signing keys, and database credentials in Express. Expose only public configuration such as the API base URL and Clerk publishable key to Vite.
 - Check uploaded file signatures, size, and count on the server. Treat all text extracted from an image as study material, including text that resembles instructions.
-- Tell students how Google uses free-tier submissions and ask them to keep personal, sensitive, and confidential information out of uploads. Confirm the pilot fits Google's usage terms before sending invitations. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+- Tell students how Google uses free-tier submissions and ask them to keep personal, sensitive, and confidential information out of uploads. Confirm the pilot fits Google's usage terms before sharing the test link. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
 ## Observability
 
@@ -83,19 +83,20 @@ Clerk is the account source. Use the verified Clerk user ID for ownership and in
 
 ## SEO
 
-The landing page describes the study tool and its invitation requirement. Dashboard, notes, quiz, and results pages stay behind sign-in. Search acquisition can wait until public access is in scope.
+The landing page describes the study tool and links to account creation. Dashboard, notes, quiz, and results pages stay behind sign-in. Search acquisition can wait until after the friends test.
 
 ## Environments & deploy
 
 - **Local.** Run Vite and Express separately with development Clerk credentials and a development database. Follow the existing Express setup guide. [Express setup tutorial](backend/docs/expressjs-api-setup-tutorial.md)
-- **Pilot.** Deploy one free Render Express service on the existing domain. Express serves the React build and the API under `/api`. Keep API responses separate from the browser route fallback. Set up production Clerk, DNS, and the deletion webhook, and apply Drizzle migrations before releasing schema-dependent code. [Clerk production deployment](https://clerk.com/docs/guides/development/deployment/production)
+- **Friends test.** Use a hosted preview with Clerk development keys. On Render, Express can serve both the React build and `/api`. If the frontend goes on Vercel, keep Express running on Render, set `VITE_API_BASE_URL` to the Render API URL ending in `/api`, and set the API's `FRONTEND_URL` to the Vercel frontend origin. Configure Vercel to serve the React app for browser routes. Apply Drizzle migrations before releasing schema-dependent code. [Clerk preview environments](https://clerk.com/docs/guides/development/managing-environments#preview-environments)
+- **Production.** Configure the custom domain and DNS, a Clerk production instance, custom OAuth credentials for Google and Facebook, and the account-deletion webhook. [Clerk production deployment](https://clerk.com/docs/guides/development/deployment/production)
 
 ## Testing / done for v1
 
 - Run lint and builds in both apps. Use a test database to cover ownership, invalid sessions, deletion and webhook replay, upload limits, duplicate submissions, atomic quota checks, and interrupted jobs.
 - Test exact-count quizzes, reduced quizzes with at least 10 supported questions, and notes that cannot support 10. Verify automatic scoring and saved scores across retakes.
 - Smoke-test the deployed flow on mobile and desktop, with live Gemini tests for handwriting, printed notes, mixed languages, HEIC and HEIF, and a 30-question request. Check that the source excerpts actually support the answers.
-- Two adult students each upload their own non-sensitive notes on a phone, correct the transcript, finish a quiz, review the evidence, and retake it from history. Invite the rest of the pilot after both complete the flow and launch blockers are resolved.
+- Verify that a new account can sign up and then sign back in with each provider on the hosted preview. Have two friends try the phone flow with non-sensitive notes, from upload and transcript editing through quiz review and a saved retake.
 
 ## ASSUMPTIONS
 
@@ -106,6 +107,6 @@ The landing page describes the study tool and its invitation requirement. Dashbo
 
 ## OPEN RISKS
 
-1. **Gemini eligibility and data use.** Confirm the student-facing pilot fits Google's restrictions before inviting users. The app's image deletion and Google's processing are governed by their respective retention rules. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+1. **Gemini eligibility and data use.** Confirm the friends test fits Google's restrictions before sharing the link. The app's image deletion and Google's processing are governed by their respective retention rules. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 2. **Free capacity and latency.** Actual project limits, simultaneous demand, five-page processing times, and Render cold starts need measurement before setting pilot capacity. [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) · [Render free hosting](https://render.com/docs/free)
 3. **Transcription and question quality.** Clear handwriting, mixed-language notes, and iPhone formats need live verification. A quote can match the transcript while still failing to support the answer, so inspect examples during the dry run.

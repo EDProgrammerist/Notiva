@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import heroArt from '@/assets/study-hero.webp'
 import smallHeroArt from '@/assets/study-hero-small.webp'
 import { Icon } from './icon'
@@ -64,7 +65,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
               <h1>Your notes.<br /><span>Your next quiz.</span></h1>
               <p>Turn up to 5 pages of study notes into a practice quiz. Upload photos, check the transcript, and see where each answer came from.</p>
               <a className="button button-dark hero-action" href="#sample">Try a sample quiz <Icon name="arrow" /></a>
-              <a className="pilot-link" href="#pilot">Invite-only college pilot <Icon name="upRight" /></a>
+              <Link className="pilot-link" to="/sign-up">Create an account <Icon name="arrow" /></Link>
             </div>
             <div className="hero-art">
               <img
@@ -124,10 +125,10 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
         <section className="pilot" id="pilot">
           <div className="pilot-inner wrap">
             <div>
-              <h2>Joining the pilot?</h2>
-              <p>The first group is open by invitation to adult college students in the Philippines. If you have an invite, open the link in your email to get started.</p>
+              <h2>Try it with your own notes.</h2>
+              <p>Create an account with Google or Facebook, then upload your first set of notes.</p>
             </div>
-            <a className="button button-outline" href="#sample">Explore the sample <Icon name="upRight" /></a>
+            <Link className="button button-outline" to="/sign-up">Create an account <Icon name="arrow" /></Link>
           </div>
         </section>
       </main>
@@ -135,7 +136,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
       <footer className="site-footer">
         <div className="footer-inner wrap">
           <Brand />
-          <nav aria-label="Footer navigation"><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a><a href="#pilot">Pilot access</a></nav>
+          <nav aria-label="Footer navigation"><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a><a href="#pilot">Get started</a></nav>
         </div>
       </footer>
     </>

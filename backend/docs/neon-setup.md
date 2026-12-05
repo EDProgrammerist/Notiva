@@ -35,4 +35,4 @@ With Express running, use a second terminal from the repository root.
 npm --prefix backend run smoke:neon
 ```
 
-The smoke check expects HTTP 200 for readiness and HTTP 401 on the notes route without a bearer token. It inserts, reads, and removes a disposable note, checks owner scoping, then uploads and downloads a small test object and verifies deletion. For a live study-flow check, sign in with an invited Clerk account, upload a non-sensitive note, edit the transcript, generate a quiz, submit it, and reopen the saved result. [Notes and Quizzes API](notes-api.md)
+The smoke check expects HTTP 200 for readiness and HTTP 401 on the notes route without a bearer token. It inserts, reads, and removes a disposable note, checks owner scoping, then uploads and downloads a small test object and verifies deletion. For a live study-flow check, sign in with Google or Facebook, upload a non-sensitive note, edit the transcript, generate a quiz, submit it, and reopen the saved result. [Notes and Quizzes API](notes-api.md)
