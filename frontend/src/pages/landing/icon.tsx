@@ -9,7 +9,9 @@ const paths = {
   check: <path d="m5 12 4 4L19 6" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   quiz: <><path d="M8 4h8l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2Zm8 0v4h3M8 13l2 2 4-4m-6 6h7" /></>,
+  retake: <path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
 } satisfies Record<string, ReactNode>
 
 export function Icon({ name }: { name: keyof typeof paths }) {
