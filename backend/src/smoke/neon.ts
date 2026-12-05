@@ -39,7 +39,7 @@ try {
   console.log('Postgres: inserted, read with owner scoping, deleted, and confirmed the smoke note is gone')
 
   const objectKey = 'smoke/' + randomUUID() + '.txt'
-  const bytes = Buffer.from('Notes to Questions storage smoke test')
+  const bytes = Buffer.from('Notiva storage smoke test')
   try {
     await storage.putObject(objectKey, bytes, 'text/plain')
     assert.deepEqual(Buffer.from(await storage.readObject(objectKey)), bytes)

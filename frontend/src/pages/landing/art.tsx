@@ -1,29 +1,29 @@
 export function HeroOrnaments() {
   return (
-    <>
-      <svg className="hero-petals hero-petals-start" viewBox="0 0 200 220" aria-hidden="true">
+    <div className="hero-ornaments" aria-hidden="true">
+      <svg className="hero-petals hero-petals-start" viewBox="0 0 200 220" aria-hidden="true" data-decor="">
         <path d="M0 124 48 39q9-13 20-3l35 29q9 10 1 20l-30 37 50-19q12-3 17 9l14 32q4 12-7 18l-54 17 65 3q13 1 13 15v23H0Z" />
       </svg>
-      <svg className="hero-petals hero-petals-end" viewBox="0 0 180 190" aria-hidden="true">
+      <svg className="hero-petals hero-petals-end" viewBox="0 0 180 190" aria-hidden="true" data-decor="">
         <path d="M180 3 114 34C82 3 44 41 66 77 14 82 7 130 48 144c21 7 42-1 59-11 10 52 49 69 73 27Z" />
       </svg>
-      <svg className="hero-ink hero-ink-start" viewBox="0 0 80 90" aria-hidden="true">
+      <svg className="hero-ink hero-ink-start" viewBox="0 0 80 90" aria-hidden="true" data-decor="">
         <path d="M12 6C4 34 17 52 26 44c12-10 13-25 7-23-10 3-16 41-3 48 10 5 25-20 20-22-6-3-17 27-7 32 8 4 16-8 21-13" />
       </svg>
-      <svg className="hero-ink hero-ink-end" viewBox="0 0 90 65" aria-hidden="true">
+      <svg className="hero-ink hero-ink-end" viewBox="0 0 90 65" aria-hidden="true" data-decor="">
         <path d="M7 60c-2-9 1-30 11-35 9-4 22 12 20 23-1 4-6 1-8-7-5-16-2-30 6-32 11-3 25 15 24 25-1 4-6 1-9-7-6-16-3-24 4-25 12-2 23 11 27 21" />
       </svg>
-    </>
+    </div>
   )
 }
 
 export function Rays() {
-  return <svg className="landing-rays" viewBox="0 0 46 44" aria-hidden="true"><path d="m32 12-3-10M21 20 8 8m7 24-13-4" /></svg>
+  return <svg className="landing-rays" viewBox="0 0 46 44" aria-hidden="true" data-decor=""><path d="m32 12-3-10M21 20 8 8m7 24-13-4" /></svg>
 }
 
 export function TranscriptArt() {
   return (
-    <svg className="landing-art transcript-art" viewBox="0 0 530 340" aria-hidden="true">
+    <svg className="landing-art" viewBox="0 0 530 340" aria-hidden="true">
       <path className="art-sand" d="M106 262C39 229 48 115 122 74c78-43 132-20 172-21 75-3 156 25 171 86 23 92-31 145-141 148-62 1-160 4-218-25Z" />
       <path className="art-green" d="M97 263c-51-19-67-51-61-90 29 9 55 34 61 90Zm-1 4c-37 2-61-9-78-31 32-13 62-1 78 31Zm5-5c28-31 57-37 83-20-20 27-50 34-83 20Z" />
       <g transform="translate(92 79) rotate(-9 98 108)">

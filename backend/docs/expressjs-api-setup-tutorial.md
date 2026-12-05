@@ -1,6 +1,6 @@
 # Express.js API Setup Tutorial
 
-This guide explains how to create the TypeScript and Express API starter for the Notes to Questions project. At the end, you will have a development server running on port `7000`, environment-based configuration, basic security middleware, Clerk authentication, a health-check endpoint, and a folder structure ready for database-backed features and background AI work.
+This guide explains how to create the TypeScript and Express API starter for the Notiva project. At the end, you will have a development server running on port `7000`, environment-based configuration, basic security middleware, Clerk authentication, a health-check endpoint, and a folder structure ready for database-backed features and background AI work.
 
 > **Status:** the project is in planning. Folder names, tables, and settings below are the **proposed** structure. Keep this guide in sync with `notes-api.md` and `clerk-auth.md`, and update all three when a decision changes. `notes-to-questions-api` is a working name.
 
@@ -114,32 +114,9 @@ For a database-free health-check lesson, omit the feature route imports until se
 
 ## 5. Add environment variables
 
-Create `.env.example` with these names, then copy it to `.env` in the project root and fill in your own values. Do not commit `.env`, because it contains real credentials.
+Copy [`.env.example`](../.env.example) to `backend/.env.local` and fill in the provider values. The Clerk keys must come from the same development or production instance as the frontend key. Keep `.env.local`, the Clerk secret and webhook signing keys, and the Gemini key private.
 
-```env
-APP_NAME=Notes to Questions API
-PORT=7000
-NODE_ENV=development
-BACKEND_URL=http://localhost:7000
-FRONTEND_URL=http://localhost:5173
-DATABASE_URL=
-CLERK_PUBLISHABLE_KEY=
-CLERK_SECRET_KEY=
-CLERK_WEBHOOK_SIGNING_SECRET=
-GEMINI_API_KEY=
-GEMINI_MODEL=
-DAILY_GENERATION_LIMIT=5
-MAX_QUESTIONS_PER_QUIZ=30
-MAX_IMAGES_PER_NOTE=5
-MAX_IMAGE_SIZE_MB=5
-```
-
-Create `src/config/env.ts`; it loads these variables, validates them with Zod, and provides defaults for local development. Notes:
-
-- `GEMINI_MODEL`: choose a model in Google AI Studio when you set up the project, and check that model's current free-tier limits. Free-tier limits and model names change often, so do not hardcode them in code.
-- The four limit values are starting points. Keep them in configuration so you can tune them without changing code.
-- The Clerk keys must come from the same Clerk application (development or production) as the keys in the frontend.
-- The Clerk secret key, webhook signing secret, and Gemini key must never reach the frontend.
+`src/config/env.ts` validates the server settings and supplies defaults. See the [Neon setup guide](neon-setup.md) for database, storage, and quota configuration.
 
 ## 6. Build the Express application
 

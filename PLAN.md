@@ -1,8 +1,8 @@
-﻿# Notes to Questions — v1 Spec (interview output)
+﻿# Notiva — v1 Spec (interview output)
 
 ## Context
 
-Notes to Questions is a personal web project that turns photos of study notes into practice quizzes. The first release is a small test with friends. Share a hosted link so they can try the study flow with their own notes and give feedback.
+Notiva is a personal web project that turns photos of study notes into practice quizzes. The first release is a small test with friends. Share a hosted link so they can try the study flow with their own notes and give feedback.
 
 ## Product & scope
 

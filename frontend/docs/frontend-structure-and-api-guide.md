@@ -1,6 +1,6 @@
 # Frontend Structure and API Guide
 
-This guide explains how the Notes to Questions frontend is organized and how it communicates with `notes-to-questions-api`. It assumes you already know how to create and run a React project. There are no installation steps here.
+This guide explains how the Notiva frontend is organized and how it communicates with `notes-to-questions-api`. It assumes you already know how to create and run a React project. There are no installation steps here.
 
 > **Status:** the project is in planning. File paths, endpoints, and statuses below are the **proposed** structure. Keep this guide in sync with the backend guide, and update both when a decision changes. `notes-to-questions-web` and `notes-to-questions-api` are working names.
 
@@ -93,14 +93,7 @@ The review step exists because handwriting and photos are misread sometimes. A w
 
 ## 3. Connect the frontend to your API
 
-The frontend `.env` file belongs in `notes-to-questions-web/`, beside `vite.config.ts`:
-
-```env
-VITE_API_BASE_URL=http://localhost:7000/api
-VITE_CLERK_PUBLISHABLE_KEY=pk_test_your_key_here
-```
-
-`lib/axios.ts` reads the first value using `import.meta.env.VITE_API_BASE_URL`. There is no hardcoded fallback: a missing value produces a clear error. Restart Vite after changing `.env`.
+Copy [`.env.example`](../.env.example) to `frontend/.env.local`, beside `vite.config.ts`, and set `VITE_CLERK_PUBLISHABLE_KEY`. The API defaults to `http://localhost:7000/api` in Vite development and `/api` in a production build. Set `VITE_API_BASE_URL` if the API uses a different URL. Restart Vite after changing `.env.local`.
 
 A service request to `/quizzes/v1/get-quizzes` therefore calls:
 
@@ -389,7 +382,7 @@ Use the browser Network panel to inspect the request URL, method, payload, respo
 
 | Symptom | What to check |
 | --- | --- |
-| Missing API URL error | Frontend `.env` has `VITE_API_BASE_URL`; restart Vite |
+| Requests go to the wrong API URL | Check the default and set `VITE_API_BASE_URL` if needed, then restart Vite or rebuild |
 | Missing Clerk key error | Frontend `.env` has `VITE_CLERK_PUBLISHABLE_KEY`; restart Vite |
 | Network error / connection refused | API is running and the URL/port is correct |
 | CORS error | API `FRONTEND_URL` exactly matches the browser origin, and `Authorization` is an allowed header |

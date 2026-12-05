@@ -16,7 +16,7 @@ try {
 const app = createApp(database.db, storage, env)
 
 const server = app.listen(env.PORT, () => {
-  console.log('Notes to Questions API listening on port ' + env.PORT)
+  console.log('Notiva API listening on port ' + env.PORT)
 })
 
 server.on('error', (error: NodeJS.ErrnoException) => {

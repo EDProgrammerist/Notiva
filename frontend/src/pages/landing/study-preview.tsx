@@ -63,7 +63,7 @@ export function StudyPreview() {
   }
 
   return (
-    <div className="quiz-preview" data-visual="practice-quiz">
+    <div className="quiz-preview">
       <header className="preview-header">
         <span className="preview-emblem"><Icon name="quiz" /></span>
         <h3 ref={previewTop} tabIndex={-1}>Cell biology</h3>

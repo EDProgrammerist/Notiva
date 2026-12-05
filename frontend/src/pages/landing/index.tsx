@@ -55,7 +55,12 @@ const questions = [
 ]
 
 function Brand() {
-  return <a className="brand" href="#top"><span className="brand-icon"><Icon name="notebook" /></span>Notes to Questions</a>
+  return (
+    <a className="brand" href="#top">
+      <img className="brand-icon" src="/notiva-logo.png" alt="" width={35} height={35} />
+      Notiva
+    </a>
+  )
 }
 
 export function LandingPage({ authControls }: { authControls: ReactNode }) {
@@ -75,7 +80,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
       </header>
 
       <main id="main-content" tabIndex={-1}>
-        <section className="hero hero-surface" data-enter>
+        <section className="hero hero-surface">
           <HeroOrnaments />
           <div className="hero-grid wrap">
             <div className="hero-title">
@@ -103,7 +108,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
 
         <dl className="study-facts wrap" aria-label="Quiz details">
           {studyFacts.map(({ figure, label }) => (
-            <div key={label}><dt>{label}</dt><dd>{figure}</dd></div>
+            <div key={label}><dt>{label}<span className="fact-divider" aria-hidden="true" data-decor="" /></dt><dd>{figure}</dd></div>
           ))}
         </dl>
 
@@ -117,7 +122,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
           </div>
         </section>
 
-        <section className="workflow-features section-space" aria-labelledby="workflow-features-title">
+        <section className="section-space" aria-labelledby="workflow-features-title">
           <div className="wrap">
             <ul className="workflow-steps">
               <li className="workflow-lead">
@@ -127,7 +132,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
               </li>
               {steps.map((step) => (
                 <li key={step.title}>
-                  <span className="step-icon"><Icon name={step.icon} /></span>
+                  <span className="step-icon"><span className="step-icon-disc" aria-hidden="true" data-decor="" /><Icon name={step.icon} /></span>
                   <div><h3>{step.title}</h3><p>{step.description}</p></div>
                 </li>
               ))}
@@ -180,7 +185,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
               <Link className="button button-dark" to="/sign-up">Create an account <Icon name="upRight" /></Link>
             </div>
             <Rays />
-            <svg className="hero-ink pilot-ink" viewBox="0 0 70 55" aria-hidden="true"><path d="M4 48c1-20 12-35 22-26 6 6 2 21-2 16-8-10-2-31 8-32 12-1 18 22 13 24-6 2-10-23-1-27 8-4 16 5 20 15" /></svg>
+            <svg className="hero-ink pilot-ink" viewBox="0 0 70 55" aria-hidden="true" data-decor=""><path d="M4 48c1-20 12-35 22-26 6 6 2 21-2 16-8-10-2-31 8-32 12-1 18 22 13 24-6 2-10-23-1-27 8-4 16 5 20 15" /></svg>
           </div>
         </section>
       </main>

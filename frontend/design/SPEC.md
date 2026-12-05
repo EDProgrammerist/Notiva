@@ -1,10 +1,10 @@
-# Notes to Questions landing page
+# Notiva landing page
 
 The visual reference is `design-inspo-1.png` at 564 × 2360. The live page supplies the copy, destinations, and sample quiz. Compare sections at 1440 px by composition and styling.
 
 ## Reference section map
 
-| Reference y, in pixels | Section | Notes to Questions |
+| Reference y, in pixels | Section | Notiva |
 | --- | --- | --- |
 | 0–63 | Amber navigation | Links left, existing brand centered, Clerk controls right |
 | 64–425 | Amber hero | Heading left, sample and sign-up actions right, original student illustration below with edge petals and ink marks |
