@@ -66,7 +66,7 @@ export interface AttemptResult {
 
 export interface Usage {
   used: number
-  limit: number
-  remaining: number
+  limit: number | null
+  remaining: number | null
   resetsAt: string
 }

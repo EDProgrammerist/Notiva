@@ -61,7 +61,12 @@ export function createGemini(apiKey: string, model: string) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: instruction }] },
           contents: [{ role: 'user', parts }],
-          generationConfig: { responseMimeType: 'application/json', responseJsonSchema, maxOutputTokens: 16_384 },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseJsonSchema,
+            maxOutputTokens: 16_384,
+            thinkingConfig: model === 'gemini-3.8-flash' ? { thinkingLevel: 'medium' } : undefined,
+          },
         }),
         signal: AbortSignal.timeout(60_000),
       })

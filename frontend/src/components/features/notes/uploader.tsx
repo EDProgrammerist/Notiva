@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ErrorMessage } from '@/components/common/feedback'
+import { NoteProgress } from '@/components/features/notes/note-progress'
 import { Button } from '@/components/ui/button'
 import { requestMessage } from '@/lib/axios'
 import type { Note } from '@/types/study'
@@ -8,14 +9,16 @@ const supportedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const mebibyte = 1024 ** 2
 
 interface NoteUploaderProps {
-  upload: (photos: File[], requestId: string) => Promise<Note>
+  upload: (photos: File[], requestId: string, onProgress: (percent: number | null) => void) => Promise<Note>
   onUploaded: (id: string) => void
 }
 
 export function NoteUploader({ upload, onUploaded }: NoteUploaderProps) {
   const [photos, setPhotos] = useState<File[]>([])
   const [error, setError] = useState('')
+  const [uploadError, setUploadError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null)
   const requestId = useRef<string | null>(null)
   const submitting = useRef(false)
 
@@ -23,6 +26,7 @@ export function NoteUploader({ upload, onUploaded }: NoteUploaderProps) {
     requestId.current = null
     setPhotos(next)
     setError('')
+    setUploadError('')
   }
 
   function addPhotos(event: ChangeEvent<HTMLInputElement>) {
@@ -44,22 +48,30 @@ export function NoteUploader({ upload, onUploaded }: NoteUploaderProps) {
     replacePhotos(next)
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submitPhotos() {
     if (submitting.current || !photos.length) return
     submitting.current = true
     setBusy(true)
     setError('')
+    setUploadError('')
+    setUploadPercent(null)
     try {
       requestId.current ??= crypto.randomUUID()
-      const note = await upload(photos, requestId.current)
+      const note = await upload(photos, requestId.current, (percent) => {
+        if (submitting.current) setUploadPercent(percent)
+      })
       onUploaded(note.id)
     } catch (failure) {
-      setError(requestMessage(failure))
+      setUploadError(requestMessage(failure))
     } finally {
       submitting.current = false
       setBusy(false)
     }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void submitPhotos()
   }
 
   return (
@@ -89,6 +101,8 @@ export function NoteUploader({ upload, onUploaded }: NoteUploaderProps) {
       <div className="study-actions">
         <Button type="submit" disabled={busy || !photos.length}>{busy ? 'Uploading…' : 'Read my notes'}</Button>
       </div>
+      <NoteProgress stage={busy ? 'uploading' : null} uploadPercent={uploadPercent} />
+      {uploadError && <ErrorMessage message={uploadError} retry={() => void submitPhotos()} retryLabel="Retry" />}
     </form>
   )
 }

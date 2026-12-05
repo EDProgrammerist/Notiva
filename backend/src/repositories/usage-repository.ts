@@ -4,7 +4,7 @@ import { usage } from '../db/schema.js'
 import { ApiError } from '../lib/api-error.js'
 
 export type AiOperation = 'transcription' | 'generation'
-export type AiLimits = { model: string; user: number; project: number }
+export type AiLimits = { model: string; user: number | null; project: number | null }
 
 export async function readQuota(database: Pick<Database, 'execute'>, userId: string) {
   const { rows } = await database.execute<{ used: number; projectUsed: number; startsAt: string | Date; resetsAt: string | Date }>(sql`
@@ -26,8 +26,12 @@ export async function readQuota(database: Pick<Database, 'execute'>, userId: str
 }
 
 function checkCapacity(quota: Awaited<ReturnType<typeof readQuota>>, limits: AiLimits) {
-  if (quota.used >= limits.user) throw new ApiError(429, 'You used your daily AI allowance.', quota.resetsAt)
-  if (quota.projectUsed >= limits.project) throw new ApiError(429, 'The pilot reached its shared daily AI limit.', quota.resetsAt)
+  if (limits.user !== null && quota.used >= limits.user) {
+    throw new ApiError(429, 'You used your daily AI allowance.', quota.resetsAt)
+  }
+  if (limits.project !== null && quota.projectUsed >= limits.project) {
+    throw new ApiError(429, 'The pilot reached its shared daily AI limit.', quota.resetsAt)
+  }
 }
 
 export async function reserveCall(transaction: Transaction, limits: AiLimits, userId: string, operation: AiOperation) {

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorMessage } from '@/components/common/feedback'
 import { Button } from '@/components/ui/button'
 import { requestMessage } from '@/lib/axios'
@@ -9,9 +9,10 @@ interface TranscriptEditorProps {
   save: (id: string, transcript: string) => Promise<Note>
   generate: (input: QuizInput, requestId: string) => Promise<QuizSummary>
   onGenerated: (id: string) => void
+  focusQuizSettings: boolean
 }
 
-export function TranscriptEditor({ note, save, generate, onGenerated }: TranscriptEditorProps) {
+export function TranscriptEditor({ note, save, generate, onGenerated, focusQuizSettings }: TranscriptEditorProps) {
   const [saved, setSaved] = useState(note.transcript ?? '')
   const [draft, setDraft] = useState(saved)
   const [count, setCount] = useState('10')
@@ -21,8 +22,13 @@ export function TranscriptEditor({ note, save, generate, onGenerated }: Transcri
   const [saveError, setSaveError] = useState('')
   const [notice, setNotice] = useState('')
   const requestId = useRef<string | null>(null)
+  const quizHeading = useRef<HTMLHeadingElement>(null)
   const busy = operation !== null
   const changed = draft.trim() !== saved
+
+  useEffect(() => {
+    if (focusQuizSettings) quizHeading.current?.focus()
+  }, [focusQuizSettings])
 
   async function saveTranscript(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -83,7 +89,7 @@ export function TranscriptEditor({ note, save, generate, onGenerated }: Transcri
         </div>
       </form>
       <form className="study-panel study-stack" onSubmit={generateQuiz}>
-        <h2>Create a quiz</h2>
+        <h2 id="generate-quiz" ref={quizHeading} tabIndex={-1} className="scroll-mt-6">Create a quiz</h2>
         <label htmlFor="quiz-count">Number of questions</label>
         <input id="quiz-count" className="study-input study-count" type="number" min={10} max={30} required
           value={count} disabled={busy} onChange={(event) => { requestId.current = null; setCount(event.target.value) }} />

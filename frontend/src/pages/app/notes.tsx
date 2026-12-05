@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ErrorMessage, LoadingState } from '@/components/common/feedback'
+import { NoteProgress } from '@/components/features/notes/note-progress'
 import { TranscriptEditor } from '@/components/features/notes/transcript-editor'
 import { NoteUploader } from '@/components/features/notes/uploader'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,7 @@ export function NotePage() {
 
 function NoteScreen({ id }: { id: string }) {
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const { notes, quizzes } = useStudyApi()
   const load = useCallback((signal: AbortSignal) => notes.get(id, signal), [id, notes])
   const { resource, retry } = useResource(load, transcriptionPending)
@@ -61,14 +63,19 @@ function NoteScreen({ id }: { id: string }) {
         <Button type="button" variant="outline" onClick={removeNote} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete note'}</Button>
       </div>
       {error && <ErrorMessage message={error} />}
-      {note.status === 'processing' && <LoadingState>Reading your photos… You can leave this page and return from the dashboard.</LoadingState>}
+      {note.status !== 'failed' && (
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <NoteProgress stage={note.status} />
+          {note.status === 'processing' && <p className="mt-2 text-sm text-muted-foreground">You can leave and check the result from your dashboard.</p>}
+        </div>
+      )}
       {note.status === 'failed' && (
         <div className="study-stack">
           <ErrorMessage message={note.errorMessage ?? 'Transcription failed.'} />
-          <div className="study-actions"><Button asChild><Link to="/notes/new">Upload photos again</Link></Button></div>
+          <div className="study-actions"><Button asChild><Link to="/notes/new">Retry upload</Link></Button></div>
         </div>
       )}
-      {note.status === 'ready' && <TranscriptEditor note={note} save={notes.edit} generate={quizzes.start}
+      {note.status === 'ready' && <TranscriptEditor note={note} save={notes.edit} generate={quizzes.start} focusQuizSettings={hash === '#generate-quiz'}
         onGenerated={(quizId) => void navigate('/quiz/' + quizId)} />}
     </div>
   )
