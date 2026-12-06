@@ -1,10 +1,9 @@
-import { sql } from 'drizzle-orm'
-import type { Database } from '../db/client.js'
+import { requireStudyRls, type Database } from '../db/client.js'
 import type { ObjectStorage } from '../lib/object-storage.js'
 
 export async function checkReadiness(database: Database, storage: ObjectStorage) {
   const [postgres, objectStorage] = await Promise.allSettled([
-    database.execute(sql`select 1`),
+    requireStudyRls(database),
     storage.checkBucket(),
   ])
 

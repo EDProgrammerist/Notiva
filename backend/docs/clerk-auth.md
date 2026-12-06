@@ -16,55 +16,28 @@ API:      clerkMiddleware() -> requireUser -> controller (userId) -> service -> 
 ```
 
 1. The signed-in frontend asks Clerk for a short-lived session token and sends it as `Authorization: Bearer <token>`.
-2. `clerkMiddleware()` runs on every request. It reads the token, verifies it, and attaches the auth state to the request. It does not reject anyone.
-3. `requireUser`, our own route-level middleware, rejects requests that are not authenticated with 401 and passes the `userId` on.
-4. Services use `userId` in every repository call, so a user can only reach their own records.
+2. `requireBearerToken` checks for the Authorization header on study routes. Clerk then verifies the token and attaches the auth state to the request.
+3. `requireUser` reads the verified session, returns 401 if it has no authenticated user, and passes the `userId` on.
+4. The API passes the verified `userId` into each study database transaction. PostgreSQL checks that identity against the row policies, and the repositories continue to scope queries to the owner.
 
 There is no login endpoint, no refresh endpoint, and no logout endpoint in this API. Clerk handles all of that between the browser and Clerk.
 
-## No cookies, no CSRF token
+## Neon row-level security
 
-The previous cookie-based design needed CSRF tokens because browsers send cookies automatically. This API authenticates with a header that the browser never adds by itself, so cross-site requests cannot borrow the user's session. That is only true while the API stays header-only. Keep these three rules:
+Apply the Drizzle migrations on the target branch with the schema owner's direct connection in `DATABASE_URL_UNPOOLED`. The migration creates the `notiva_study` role with table and function privileges. Create a login and give it membership in that role from an owner session:
 
-- **The frontend does not send credentials.** Its Axios client must not set `withCredentials: true`.
-- **CORS does not enable credentials.** Allow the frontend origin and the `Authorization` header, nothing more.
-- **The API requires the `Bearer` header explicitly.** `clerkMiddleware()` can also read a session from cookies, so `requireUser` checks for the header itself. A request that arrives with only a cookie is rejected.
-
-## The auth middleware
-
-Create `src/middlewares/auth-middleware.ts`:
-
-```ts
-import type { NextFunction, Request, Response } from "express";
-import { getAuth } from "@clerk/express";
-
-export function requireUser(req: Request, res: Response, next: NextFunction) {
-  const hasBearerHeader = req.headers.authorization?.startsWith("Bearer ");
-  const { isAuthenticated, userId } = getAuth(req);
-
-  if (!hasBearerHeader || !isAuthenticated || !userId) {
-    res.status(401).json({
-      code: 401,
-      status: "error",
-      message: "Authentication required",
-    });
-    return;
-  }
-
-  res.locals.userId = userId;
-  next();
-}
+```sql
+CREATE ROLE notiva_runtime LOGIN INHERIT;
+GRANT notiva_study TO notiva_runtime;
 ```
 
-Use it on every route except the health checks and the webhook:
+Set the login's password using `\password notiva_runtime` in `psql`. Set the deployed backend's `DATABASE_URL` to the pooled URL for this login. The login must have no table ownership, `BYPASSRLS`, or membership in privileged roles. Supply the schema owner's `DATABASE_URL_UNPOOLED` only to the migration process.
 
-```ts
-router.get("/get-quizzes", requireUser, quizController.getQuizzes);
-```
+The row policies apply the same ownership rules to Clerk administrators. Background study jobs carry the verified owner's ID. The signed account-deletion webhook uses the deleted user's ID. The runtime can call dedicated database functions for the shared AI quota and startup job recovery.
 
-Controllers read the owner with `res.locals.userId` and pass it to the service. Do not read the user ID from the request body or URL: clients must never choose their own owner.
+## Request authentication
 
-Clerk's current documentation protects routes with `clerkMiddleware()` plus `getAuth()`; the older `requireAuth()` helper is deprecated. If you use TypeScript types for the auth object, add the optional global type file from Clerk's Express quickstart.
+The Axios client sends an explicit bearer token for each study request. Express allows the configured browser origin via CORS and leaves cross-origin credentials disabled. Requests with only a session cookie receive 401. Controllers use `res.locals.userId` from the [authentication middleware](../src/middlewares/auth-middleware.ts) as the owner.
 
 ## Environment variables
 
@@ -81,7 +54,7 @@ CLERK_WEBHOOK_SIGNING_SECRET=
 ## Order in `app.ts`
 
 ```text
-helmet -> cors -> POST /api/webhooks/clerk (raw body) -> express.json() -> clerkMiddleware() -> routes -> 404 -> error handler
+helmet -> cors -> health and raw webhook routes -> bearer check -> Clerk -> requireUser -> JSON parser -> study routes -> 404
 ```
 
 The webhook route must come before `express.json()`; see the next section.
@@ -92,64 +65,11 @@ When someone deletes their account in Clerk, their notes, transcripts, quizzes, 
 
 In the Clerk Dashboard, add a webhook endpoint that points to `https://<your-api>/api/webhooks/clerk`, subscribe it to `user.deleted`, and copy its signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`. During local development, expose your API through a tunnel (for example ngrok) and use the tunnel URL.
 
-```ts
-import express from "express";
-import { verifyWebhook } from "@clerk/express/webhooks";
+The [webhook handler](../src/controllers/clerk-webhook.ts) verifies the signature against the raw request. It uses the verified deleted user ID to remove that user's notes and AI usage in one transaction. Foreign keys cascade from notes to quizzes, questions, and attempts. Invalid signatures receive 400. A failed deletion receives 500 so Clerk can retry the delivery.
 
-router.post(
-  "/webhooks/clerk",
-  express.raw({ type: "application/json" }),
-  async function handleClerkWebhook(req, res) {
-    let event;
+## AI limits
 
-    try {
-      event = await verifyWebhook(req);
-    } catch {
-      res.status(400).json({ code: 400, status: "error", message: "Invalid webhook" });
-      return;
-    }
-
-    try {
-      if (event.type === "user.deleted" && event.data.id) {
-        await deleteUserDataService(event.data.id);
-      }
-      res.status(200).json({ code: 200, status: "success" });
-    } catch {
-      res.status(500).json({ code: 500, status: "error", message: "Processing failed" });
-    }
-  },
-);
-```
-
-Notes:
-
-- The webhook route is **public**: it has no `requireUser`. Its protection is the signature check in `verifyWebhook`.
-- Signature verification needs the exact bytes Clerk sent. That is why this route uses `express.raw()` and must be registered before `express.json()`. A parsed and re-serialized body fails verification with an "invalid signature" error that looks like a wrong secret.
-- A failed verification returns 400. A failed deletion returns 500 so Clerk can retry the delivery. Deleting already-deleted data is harmless, so the handler is safe to run more than once.
-- `deleteUserDataService` removes the user's rows from `attempt`, `quiz`, `note` (quizzes and questions cascade from their note), and `generation`, in one transaction.
-
-## Rate limits per user
-
-Generating questions costs real AI quota, so limits are keyed by the user, not the IP address. Put the limiter **after** `requireUser` so the ID is available:
-
-```ts
-import rateLimit from "express-rate-limit";
-
-export const generationBurstLimiter = rateLimit({
-  windowMs: 60_000,
-  limit: 3,
-  keyGenerator: (_req, res) => res.locals.userId,
-  handler: (_req, res) => {
-    res.status(429).json({
-      code: 429,
-      status: "error",
-      message: "Too many requests. Please wait a moment.",
-    });
-  },
-});
-```
-
-This burst limit protects the API from rapid repeats. The **daily** limit is separate and is calculated from the `generation` table, so it survives restarts. Both return 429. Anonymous requests never reach the AI features, because `requireUser` rejects them first.
+The [usage repository](../src/repositories/usage-repository.ts) uses `ai_usage` to enforce daily per-user and project limits across restarts. Each Gemini call reserves capacity, including retries. An exhausted allowance returns 429 with the reset time for synchronous requests.
 
 ## Testing with Postman or another client
 

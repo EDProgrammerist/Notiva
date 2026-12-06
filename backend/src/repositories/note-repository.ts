@@ -41,20 +41,20 @@ export async function lockNote(database: Pick<Database, 'select'>, userId: strin
   return row
 }
 
-export async function updateJobNote(database: Database, userId: string, noteId: string, outcome:
+export async function updateJobNote(database: Pick<Database, 'update'>, userId: string, noteId: string, outcome:
   { status: 'ready'; transcript: string } | { status: 'failed'; errorMessage: string },
 ) {
   await database.update(notes).set({ ...outcome, updatedAt: new Date() })
     .where(and(ownedNote(userId, noteId), eq(notes.status, 'processing')))
 }
 
-export async function editReadyNote(database: Database, userId: string, noteId: string, transcript: string) {
+export async function editReadyNote(database: Pick<Database, 'update'>, userId: string, noteId: string, transcript: string) {
   const [row] = await database.update(notes).set({ transcript, updatedAt: new Date() })
     .where(and(ownedNote(userId, noteId), eq(notes.status, 'ready'))).returning(noteFields)
   return row
 }
 
-export async function deleteNote(database: Database, userId: string, noteId: string) {
+export async function deleteNote(database: Pick<Database, 'delete'>, userId: string, noteId: string) {
   const [row] = await database.delete(notes).where(ownedNote(userId, noteId)).returning({ id: notes.id })
   return row
 }

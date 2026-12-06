@@ -6,7 +6,7 @@ The React frontend and Express API build separately. Express serves the built la
 
 Run Neon commands from `backend/`. Use `neon init` to link the intended project and branch, `neon config plan` to preview changes, and `neon deploy` to apply `backend/neon.ts`. Neon writes the service credentials to `backend/.env.local`, or to `backend/.env` if it already exists. See `backend/.env.example` for the backend variables. [Neon CLI](https://neon.com/docs/cli) · [Neon Object Storage](https://neon.com/docs/storage/get-started)
 
-- Express uses the pooled `DATABASE_URL`. Drizzle migrations use `DATABASE_URL_UNPOOLED`. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+- Express uses the pooled `DATABASE_URL` for a restricted login with the `notiva_study` role. Drizzle migrations use the schema owner's direct `DATABASE_URL_UNPOOLED`. [Clerk and RLS setup](clerk-auth.md#neon-row-level-security)
 - Object Storage uses `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. The optional `NEON_STORAGE_BUCKET` overrides the bucket name.
 - Set `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the server's environment to enable the study endpoints. Use the same Clerk instance as the frontend and set `FRONTEND_URL` to the user's browser origin. Configure the `user.deleted` webhook with `CLERK_WEBHOOK_SIGNING_SECRET`. [Clerk auth guide](clerk-auth.md)
 - Set `GEMINI_API_KEY` in `backend/.env.local` for transcription and quiz generation. `GEMINI_MODEL` defaults to `gemini-3.8-flash`, which uses medium thinking for both tasks. Set `DAILY_USER_AI_LIMIT` and `DAILY_PROJECT_AI_LIMIT` using the project's quota in AI Studio. The defaults are 4 and 20 requests per Pacific day.
@@ -25,7 +25,7 @@ npm --prefix backend run build
 npm --prefix backend start
 ```
 
-Express listens on port `7000` unless `PORT` is set. `GET /api/health` checks that Express is running. `GET /api/health/ready` checks live Postgres and bucket access. `GET /api/notes/v1/get-notes` lists the authenticated owner's note metadata.
+Express listens on port `7000` unless `PORT` is set. `GET /api/health` checks that Express is running. Startup requires an RLS-restricted database connection. `GET /api/health/ready` checks that RLS applies to the runtime login and that the bucket is accessible. `GET /api/notes/v1/get-notes` lists the authenticated owner's note metadata.
 
 ## Verify both services
 

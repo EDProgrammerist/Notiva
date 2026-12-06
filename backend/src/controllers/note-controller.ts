@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import { z } from 'zod'
-import type { Database } from '../db/client.js'
+import { withStudyUser, type Database } from '../db/client.js'
 import { validatePhotos } from '../middlewares/upload-middleware.js'
 import { listUserNotes } from '../repositories/note-repository.js'
 import type { noteService } from '../services/note-service.js'
@@ -11,7 +11,8 @@ const transcriptInput = z.object({ transcript: transcriptSchema }).strict()
 
 export function listNotes(database: Database) {
   return async function listNotesHandler(_request: Request, response: Response<unknown, { userId: string }>) {
-    const rows = await listUserNotes(database, response.locals.userId)
+    const { userId } = response.locals
+    const rows = await withStudyUser(database, userId, (transaction) => listUserNotes(transaction, userId))
     response.json({ code: 200, status: 'success', data: { notes: rows } })
   }
 }

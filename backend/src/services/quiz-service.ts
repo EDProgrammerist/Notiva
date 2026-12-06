@@ -1,10 +1,10 @@
 import type { z } from 'zod'
-import type { Database } from '../db/client.js'
+import { withStudyUser, type Database } from '../db/client.js'
 import type { attempts } from '../db/schema.js'
 import { requestStudyOutput, studyFailure } from '../jobs/ai-call.js'
 import type { createStudyQueue } from '../jobs/study-queue.js'
 import { ApiError } from '../lib/api-error.js'
-import type { Gemini } from '../lib/gemini.js'
+import { GeminiError, type Gemini, type GeneratedQuestion } from '../lib/gemini.js'
 import { lockNote } from '../repositories/note-repository.js'
 import {
   createAttempt, createQuiz, deleteQuiz, failQuiz, findAttempt, findQuiz, findQuizRequest, findSubmission,
@@ -16,18 +16,20 @@ import { reviewAnswers, supportedQuestions } from './quiz-content.js'
 
 export function quizService(database: Database, limits: AiLimits, schedule: ReturnType<typeof createStudyQueue>, gemini?: Gemini) {
   return {
-    list: (userId: string) => listUserQuizzes(database, userId),
+    list: (userId: string) => withStudyUser(database, userId, (transaction) => listUserQuizzes(transaction, userId)),
     async get(userId: string, quizId: string) {
-      const quiz = await findQuiz(database, userId, quizId)
-      if (!quiz) throw new ApiError(404, 'Quiz not found.')
-      return { ...quiz, questions: quiz.status === 'ready' ? await readQuizQuestions(database, quizId) : [] }
+      return withStudyUser(database, userId, async (transaction) => {
+        const quiz = await findQuiz(transaction, userId, quizId)
+        if (!quiz) throw new ApiError(404, 'Quiz not found.')
+        return { ...quiz, questions: quiz.status === 'ready' ? await readQuizQuestions(transaction, quizId) : [] }
+      })
     },
     async start(userId: string, requestId: string, input: z.infer<typeof quizInputSchema>) {
-      const existing = await findQuizRequest(database, userId, requestId)
+      const existing = await withStudyUser(database, userId, (transaction) => findQuizRequest(transaction, userId, requestId))
       if (existing) return existing
       if (!gemini) throw new ApiError(503, 'Quiz generation is temporarily unavailable.')
 
-      return schedule(() => database.transaction(async (transaction) => {
+      return schedule(() => withStudyUser(database, userId, async (transaction) => {
         const note = await lockNote(transaction, userId, input.noteId)
         if (!note) throw new ApiError(404, 'Note not found.')
         if (note.status !== 'ready' || !note.transcript) throw new ApiError(409, 'Review your transcript before creating a quiz.')
@@ -48,10 +50,17 @@ export function quizService(database: Database, limits: AiLimits, schedule: Retu
           job: async () => {
             const request = requestStudyOutput(database, limits, { userId, operation: 'generation' })
             try {
-              const proposed = await request(reservation, async (reader) => (await lockQuiz(reader, userId, quiz.id))?.status === 'processing',
-                () => gemini.makeQuiz(transcript, input.count, input.types))
-              if (proposed === undefined) return
-              const supported = supportedQuestions(transcript, proposed, input.types, input.count)
+              const candidates: GeneratedQuestion[] = []
+              const supported = await request(reservation, async (reader) => (await lockQuiz(reader, userId, quiz.id))?.status === 'processing', async () => {
+                const { value, tokens } = await gemini.makeQuiz(transcript, input.count, input.types)
+                candidates.push(...value)
+                const accepted = supportedQuestions(transcript, candidates, input.types, input.count)
+                if (accepted.length < MIN_QUESTIONS && candidates.length > accepted.length) {
+                  throw new GeminiError('invalid_quiz_questions', true, tokens)
+                }
+                return { value: accepted, tokens }
+              })
+              if (supported === undefined) return
               if (supported.length < MIN_QUESTIONS) {
                 throw new ApiError(422, 'These notes supported fewer than 10 questions. Add more detail to the transcript and try again.')
               }
@@ -59,16 +68,16 @@ export function quizService(database: Database, limits: AiLimits, schedule: Retu
                 throw new ApiError(422, 'These notes did not support both question types. Choose one type or add more detail and try again.')
               }
 
-              await publishQuiz(database, userId, quiz.id, supported)
+              await withStudyUser(database, userId, (transaction) => publishQuiz(transaction, userId, quiz.id, supported))
             } catch (error) {
-              await failQuiz(database, userId, quiz.id, studyFailure(error))
+              await withStudyUser(database, userId, (transaction) => failQuiz(transaction, userId, quiz.id, studyFailure(error)))
             }
           },
         }
       }))
     },
     async submit(userId: string, quizId: string, input: z.infer<typeof attemptInputSchema>) {
-      return database.transaction(async (transaction) => {
+      return withStudyUser(database, userId, async (transaction) => {
         const quiz = await lockQuiz(transaction, userId, quizId)
         if (!quiz) throw new ApiError(404, 'Quiz not found.')
         if (quiz.status !== 'ready') throw new ApiError(409, 'This quiz is not ready yet.')
@@ -89,14 +98,16 @@ export function quizService(database: Database, limits: AiLimits, schedule: Retu
       })
     },
     async getAttempt(userId: string, attemptId: string) {
-      const recorded = await findAttempt(database, userId, attemptId)
-      if (!recorded) throw new ApiError(404, 'Attempt not found.')
-      const items = await readQuestionKeys(database, recorded.quizId)
-      if (!items.length) throw new ApiError(404, 'Attempt not found.')
-      return { attempt: pickAttempt(recorded), review: reviewAnswers(items, recorded.answers) }
+      return withStudyUser(database, userId, async (transaction) => {
+        const recorded = await findAttempt(transaction, userId, attemptId)
+        if (!recorded) throw new ApiError(404, 'Attempt not found.')
+        const items = await readQuestionKeys(transaction, recorded.quizId)
+        if (!items.length) throw new ApiError(404, 'Attempt not found.')
+        return { attempt: pickAttempt(recorded), review: reviewAnswers(items, recorded.answers) }
+      })
     },
     async remove(userId: string, quizId: string) {
-      const deleted = await deleteQuiz(database, userId, quizId)
+      const deleted = await withStudyUser(database, userId, (transaction) => deleteQuiz(transaction, userId, quizId))
       if (!deleted) throw new ApiError(404, 'Quiz not found.')
     },
   }

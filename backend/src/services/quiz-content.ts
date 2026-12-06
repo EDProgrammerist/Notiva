@@ -6,6 +6,12 @@ import type { GeneratedQuestion } from '../lib/gemini.js'
 const textKey = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const normalizeSpace = (text: string) => text.replace(/\s+/gu, ' ').trim()
 
+function optionKey(text: string) {
+  const value = normalizeSpace(text.normalize('NFC')).toLowerCase()
+  const plain = value.replace(/[.!?,;:]+$/u, '').replace(/^\(([^()]+)\)$/u, '$1').trim()
+  return /^[\p{L}\p{M}\p{N} ]+$/u.test(plain) ? plain : value
+}
+
 export function supportedQuestions(transcript: string, proposed: GeneratedQuestion[], types: GeneratedQuestion['type'][], limit: number) {
   const source = normalizeSpace(transcript)
   const seen = new Set<string>()
@@ -14,7 +20,7 @@ export function supportedQuestions(transcript: string, proposed: GeneratedQuesti
     if (accepted.length === limit) break
     const promptKey = textKey(item.prompt)
     const sourceQuote = normalizeSpace(item.sourceQuote)
-    const optionKeys = item.options.map(textKey)
+    const optionKeys = item.options.map(optionKey)
     const expectedOptions = item.type === 'true_false' ? 2 : 4
     if (!types.includes(item.type) || !promptKey || seen.has(promptKey) || !source.includes(sourceQuote)
       || item.options.length !== expectedOptions || optionKeys.some((key) => !key)

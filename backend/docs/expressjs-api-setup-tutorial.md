@@ -82,7 +82,7 @@ Add these scripts to the `scripts` section of `package.json`:
   "start": "node dist/server.mjs",
   "db:studio": "drizzle-kit studio",
   "db:plan": "drizzle-kit generate",
-  "db:migrate": "drizzle-kit migrate",
+  "db:migrate": "tsx src/db/migrate.ts",
   "lint": "eslint ."
 },
 ```
@@ -185,13 +185,14 @@ npm install -D drizzle-kit@latest @types/pg@latest
 
 `@latest` selects the current stable npm release when you install. Commit `package-lock.json` so the resolved versions can be reproduced using `npm ci`.
 
-Create a Neon project and copy its connection string into `.env`:
+Set up separate runtime and migration connections using the [Neon setup guide](neon-setup.md) and the [Clerk RLS instructions](clerk-auth.md#neon-row-level-security).
 
 ```env
-DATABASE_URL=postgresql://username:password@your-neon-host/neondb?sslmode=require
+DATABASE_URL=
+DATABASE_URL_UNPOOLED=
 ```
 
-Replace the placeholders with your own values. Neon provides pooled and direct connection strings; check Neon's documentation to choose the right one for the running API and for migrations. Do not put credentials directly into TypeScript or commit them to Git. A local PostgreSQL database also works for development.
+Use the restricted login's pooled `DATABASE_URL` in the API environment. Supply the schema owner's direct `DATABASE_URL_UNPOOLED` to the migration process. Keep both values in local or hosting secrets.
 
 ### 8.2 Define your database tables
 
@@ -243,8 +244,8 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./src/db/schema.ts",
   out: "./drizzle",
-  dbCredentials: process.env.DATABASE_URL
-    ? { url: process.env.DATABASE_URL }
+  dbCredentials: process.env.DATABASE_URL_UNPOOLED
+    ? { url: process.env.DATABASE_URL_UNPOOLED }
     : undefined,
   strict: true,
   verbose: true,
@@ -285,7 +286,7 @@ Open and review the generated `.sql` file. When you are ready to create or updat
 npm run db:migrate
 ```
 
-This runs `drizzle-kit migrate` against `DATABASE_URL`. It applies pending migrations and records their application. Commit the entire `drizzle/` folder, including SQL, snapshots, and the journal. Keep these files when adding later migrations.
+The [migration script](../src/db/migrate.ts) applies the pending SQL with `DATABASE_URL_UNPOOLED` and records each migration. Commit the complete `drizzle/` folder, including SQL, snapshots, and the journal.
 
 For each future database change: edit `src/db/schema.ts`, generate a migration, review the SQL, and apply it. No client-generation command is required. See the [migration workflow](https://orm.drizzle.team/docs/migrations), [generate command](https://orm.drizzle.team/docs/drizzle-kit-generate), and [migrate command](https://orm.drizzle.team/docs/drizzle-kit-migrate).
 
@@ -361,7 +362,7 @@ See `notes-api.md` for the notes and quiz endpoints and ownership rules, and `cl
 - **DATABASE_URL is required:** create `.env` in the project root and set the connection string.
 - **Connection refused or authentication failed:** check that the database is reachable and the host, username, password, and SSL settings match the connection string from your provider.
 - **The first request after a quiet period is slow:** Neon can pause idle databases and wake them on the next connection. This is expected on a free plan; do not treat it as an error.
-- **Table or relation does not exist:** confirm `DATABASE_URL` points to the intended database and apply its pending migrations.
+- If a table or relation is missing, confirm both connections target the same database and apply migrations with `DATABASE_URL_UNPOOLED`.
 - **No schema changes detected:** the schema matches the stored snapshots; this does not prove the database has already been migrated.
 - **Missing module or type definitions:** run `npm install` in the API project directory and confirm the packages from sections 2 and 8.1 are installed.
 

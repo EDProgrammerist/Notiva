@@ -3,12 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { readEnvironment } from '../config/env.js'
 import { openServices } from '../config/services.js'
+import { requireStudyRls, withStudyUser } from '../db/client.js'
 import { notes } from '../db/schema.js'
 import { listUserNotes } from '../repositories/note-repository.js'
 
 const env = readEnvironment()
 const { database, storage } = openServices(env)
-const baseUrl = 'http://127.0.0.1:' + env.PORT
+const baseUrl = 'http://localhost:' + env.PORT
 const deadline = () => AbortSignal.timeout(15_000)
 
 try {
@@ -26,17 +27,24 @@ try {
 
   const userId = 'smoke_' + randomUUID()
   const noteId = randomUUID()
-  await database.db.transaction(async (transaction) => {
-    await transaction.insert(notes).values({ id: noteId, userId, pageCount: 1 })
-    const found = await listUserNotes(transaction, userId)
+  await requireStudyRls(database.db)
+  await withStudyUser(database.db, userId, async (transaction) => {
+    await transaction.insert(notes).values({ id: noteId, userId, pageCount: 1, status: 'ready' })
+  })
+  try {
+    const found = await withStudyUser(database.db, userId, (transaction) => listUserNotes(transaction, userId))
     assert.equal(found.length, 1)
     assert.equal(found[0]?.id, noteId)
-    assert.deepEqual(await listUserNotes(transaction, userId + '_other'), [])
-    const removed = await transaction.delete(notes).where(eq(notes.id, noteId)).returning({ id: notes.id })
+    const foreign = await withStudyUser(database.db, userId + '_other', (transaction) =>
+      transaction.select({ id: notes.id }).from(notes).where(eq(notes.id, noteId)))
+    assert.deepEqual(foreign, [])
+  } finally {
+    const removed = await withStudyUser(database.db, userId, (transaction) =>
+      transaction.delete(notes).where(eq(notes.id, noteId)).returning({ id: notes.id }))
     assert.equal(removed[0]?.id, noteId)
-  })
-  assert.deepEqual(await listUserNotes(database.db, userId), [])
-  console.log('Postgres: inserted, read with owner scoping, deleted, and confirmed the smoke note is gone')
+  }
+  assert.deepEqual(await withStudyUser(database.db, userId, (transaction) => listUserNotes(transaction, userId)), [])
+  console.log('Postgres: the owner can read the note, RLS hides it from a second user, and cleanup succeeds')
 
   const objectKey = 'smoke/' + randomUUID() + '.txt'
   const bytes = Buffer.from('Notiva storage smoke test')

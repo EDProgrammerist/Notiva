@@ -1,4 +1,4 @@
-import type { Database } from '../db/client.js'
+import { withStudyUser, type Database } from '../db/client.js'
 import { requestStudyOutput, studyFailure } from '../jobs/ai-call.js'
 import type { createStudyQueue } from '../jobs/study-queue.js'
 import { ApiError } from '../lib/api-error.js'
@@ -10,16 +10,16 @@ import { reserveCall, type AiLimits } from '../repositories/usage-repository.js'
 export function noteService(database: Database, limits: AiLimits, schedule: ReturnType<typeof createStudyQueue>, gemini?: Gemini) {
   return {
     async get(userId: string, noteId: string) {
-      const note = await findNote(database, userId, noteId)
+      const note = await withStudyUser(database, userId, (transaction) => findNote(transaction, userId, noteId))
       if (!note) throw new ApiError(404, 'Note not found.')
       return note
     },
     async start(userId: string, requestId: string, images: StudyImage[]) {
-      const existing = await findNoteRequest(database, userId, requestId)
+      const existing = await withStudyUser(database, userId, (transaction) => findNoteRequest(transaction, userId, requestId))
       if (existing) return existing
       if (!gemini) throw new ApiError(503, 'Transcription is temporarily unavailable.')
 
-      return schedule(() => database.transaction(async (transaction) => {
+      return schedule(() => withStudyUser(database, userId, async (transaction) => {
         const note = await createNote(transaction, { userId, requestId, pageCount: images.length })
         if (!note) {
           const duplicate = await findNoteRequest(transaction, userId, requestId)
@@ -36,22 +36,26 @@ export function noteService(database: Database, limits: AiLimits, schedule: Retu
               const transcript = await request(reservation, async (reader) => (await lockNote(reader, userId, note.id))?.status === 'processing',
                 () => gemini.transcribe(images))
               if (transcript === undefined) return
-              await updateJobNote(database, userId, note.id, { transcript, status: 'ready' })
+              await withStudyUser(database, userId, (transaction) =>
+                updateJobNote(transaction, userId, note.id, { transcript, status: 'ready' }))
             } catch (error) {
-              await updateJobNote(database, userId, note.id, { status: 'failed', errorMessage: studyFailure(error) })
+              await withStudyUser(database, userId, (transaction) =>
+                updateJobNote(transaction, userId, note.id, { status: 'failed', errorMessage: studyFailure(error) }))
             }
           },
         }
       }))
     },
     async edit(userId: string, noteId: string, transcript: string) {
-      const note = await editReadyNote(database, userId, noteId, transcript)
-      if (note) return note
-      if (!await findNote(database, userId, noteId)) throw new ApiError(404, 'Note not found.')
-      throw new ApiError(409, 'Only a ready transcript can be edited.')
+      return withStudyUser(database, userId, async (transaction) => {
+        const note = await editReadyNote(transaction, userId, noteId, transcript)
+        if (note) return note
+        if (!await findNote(transaction, userId, noteId)) throw new ApiError(404, 'Note not found.')
+        throw new ApiError(409, 'Only a ready transcript can be edited.')
+      })
     },
     async remove(userId: string, noteId: string) {
-      const deleted = await deleteNote(database, userId, noteId)
+      const deleted = await withStudyUser(database, userId, (transaction) => deleteNote(transaction, userId, noteId))
       if (!deleted) throw new ApiError(404, 'Note not found.')
     },
   }

@@ -36,21 +36,19 @@ export async function lockQuiz(database: Pick<Database, 'select'>, userId: strin
   return row
 }
 
-export async function publishQuiz(database: Database, userId: string, quizId: string, supported: Omit<typeof questions.$inferInsert, 'quizId'>[]) {
-  await database.transaction(async (transaction) => {
-    const [updated] = await transaction.update(quizzes).set({
-      status: 'ready', questionCount: supported.length, updatedAt: new Date(),
-    }).where(and(ownedQuiz(userId, quizId), eq(quizzes.status, 'processing'))).returning({ id: quizzes.id })
-    if (updated) await transaction.insert(questions).values(supported.map((question) => ({ ...question, quizId })))
-  })
+export async function publishQuiz(transaction: Transaction, userId: string, quizId: string, supported: Omit<typeof questions.$inferInsert, 'quizId'>[]) {
+  const [updated] = await transaction.update(quizzes).set({
+    status: 'ready', questionCount: supported.length, updatedAt: new Date(),
+  }).where(and(ownedQuiz(userId, quizId), eq(quizzes.status, 'processing'))).returning({ id: quizzes.id })
+  if (updated) await transaction.insert(questions).values(supported.map((question) => ({ ...question, quizId })))
 }
 
-export async function failQuiz(database: Database, userId: string, quizId: string, errorMessage: string) {
+export async function failQuiz(database: Pick<Database, 'update'>, userId: string, quizId: string, errorMessage: string) {
   await database.update(quizzes).set({ status: 'failed', errorMessage, updatedAt: new Date() })
     .where(and(ownedQuiz(userId, quizId), eq(quizzes.status, 'processing')))
 }
 
-export async function deleteQuiz(database: Database, userId: string, quizId: string) {
+export async function deleteQuiz(database: Pick<Database, 'delete'>, userId: string, quizId: string) {
   const [row] = await database.delete(quizzes).where(ownedQuiz(userId, quizId)).returning({ id: quizzes.id })
   return row
 }
@@ -68,7 +66,7 @@ export async function createAttempt(transaction: Transaction, input: typeof atte
   return row
 }
 
-export async function findAttempt(database: Database, userId: string, attemptId: string) {
+export async function findAttempt(database: Pick<Database, 'select'>, userId: string, attemptId: string) {
   const [row] = await database.select().from(attempts).where(and(eq(attempts.userId, userId), eq(attempts.id, attemptId)))
   return row
 }
@@ -83,7 +81,7 @@ export function readQuizQuestions(database: Pick<Database, 'select'>, quizId: st
   }).from(questions).where(eq(questions.quizId, quizId)).orderBy(asc(questions.position))
 }
 
-export async function listUserQuizzes(database: Database, userId: string) {
+export async function listUserQuizzes(database: Pick<Database, 'select'>, userId: string) {
   const rows = await database.select(quizFields).from(quizzes).where(eq(quizzes.userId, userId)).orderBy(desc(quizzes.createdAt))
   if (!rows.length) return []
 

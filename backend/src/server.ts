@@ -1,14 +1,20 @@
 import { createApp } from './app.js'
 import { readEnvironment } from './config/env.js'
 import { openServices } from './config/services.js'
+import { requireStudyRls, StudyRlsError } from './db/client.js'
 import { recoverStudyJobs } from './jobs/recover-study-jobs.js'
 
 const env = readEnvironment()
 const { database, storage } = openServices(env)
 try {
+  await requireStudyRls(database.db)
   await recoverStudyJobs(database.db)
 } catch (error) {
-  console.error({ operation: 'recover study jobs', errorType: error instanceof Error ? error.name : 'UnknownError' })
+  console.error({
+    operation: 'initialize study database',
+    errorType: error instanceof Error ? error.name : 'UnknownError',
+    message: error instanceof StudyRlsError ? error.message : undefined,
+  })
   storage.close()
   await database.close()
   process.exit(1)
