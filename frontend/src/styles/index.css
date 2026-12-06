@@ -225,10 +225,22 @@ section[id], main[id] { scroll-margin-top: 1rem; }
 }
 .auth-status, .auth-back { color: var(--muted-foreground); font-size: 0.85rem; }
 .auth-back { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.2em; }
-.auth-page { padding-block: clamp(2rem, 6vw, 4rem); }
-.auth-page > h1 { margin-block: 0.55rem 0.7rem; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.04em; }
-.auth-page > p { max-width: 38rem; color: var(--muted-foreground); line-height: 1.6; }
-.auth-page > .button, .auth-form { margin-top: 1.4rem; }
+.auth-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(36rem, 100% - 2rem);
+  min-height: 100svh;
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 5vh, 3rem);
+  text-align: center;
+}
+.auth-page > h1 { margin-block: 0.75rem 0.5rem; font-size: clamp(1.875rem, 5vw, 2.625rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.04em; }
+.auth-page > p { color: var(--muted-foreground); line-height: 1.6; }
+.auth-page > .button, .auth-form { margin-top: 1.5rem; }
+.auth-form { width: min(100%, 25rem); text-align: start; }
+.auth-form > [role='status'] { text-align: center; }
 
 .button {
   display: inline-flex;

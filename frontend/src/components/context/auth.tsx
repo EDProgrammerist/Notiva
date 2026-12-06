@@ -32,7 +32,7 @@ export function ProtectedRoute() {
   const { isLoaded, isSignedIn } = useAuth()
 
   if (!isLoaded) {
-    return <main className="auth-page wrap"><p role="status">Checking session…</p></main>
+    return <main className="auth-page"><p role="status">Checking session…</p></main>
   }
 
   if (!isSignedIn) return <Navigate to="/sign-in" replace />
