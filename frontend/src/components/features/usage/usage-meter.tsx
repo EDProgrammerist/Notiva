@@ -1,5 +1,8 @@
-import { Button } from '@/components/ui/button'
+import { Info, Zap } from 'lucide-react'
+import { ErrorMessage, LoadingState } from '@/components/common/feedback'
+import { DashboardCardHeading } from '@/components/features/dashboard/card-heading'
 import { Card, CardContent } from '@/components/ui/card'
+import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { useResource } from '@/hooks/use-resource'
 import { studyDate } from '@/lib/format'
 import type { Usage } from '@/types/study'
@@ -7,16 +10,12 @@ import type { Usage } from '@/types/study'
 export function UsageMeter({ load }: { load: (signal: AbortSignal) => Promise<Usage> }) {
   const { resource, retry } = useResource(load)
   return (
-    <Card role="region" aria-labelledby="ai-allowance" className="gap-0 bg-muted/45 py-3 shadow-none">
-      <CardContent className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 sm:px-5">
-        <h2 id="ai-allowance" className="dashboard-allowance-title">Daily AI allowance</h2>
-        {resource.state === 'loading' && <p className="text-sm text-muted-foreground" role="status">Checking allowance…</p>}
-        {resource.state === 'failed' && (
-          <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
-            <p className="text-destructive">{resource.message}</p>
-            <Button size="sm" variant="ghost" type="button" onClick={retry}>Retry</Button>
-          </div>
-        )}
+    <Card role="region" aria-labelledby="ai-allowance" className="min-w-0 gap-7 shadow-xs lg:min-h-[240px]">
+      <DashboardCardHeading id="ai-allowance" title="AI Allowance" icon={Zap}
+        description="Daily usage for quiz generation and other AI features." />
+      <CardContent className="px-5 sm:px-6">
+        {resource.state === 'loading' && <LoadingState>Checking allowance…</LoadingState>}
+        {resource.state === 'failed' && <ErrorMessage message={resource.message} retry={retry} />}
         {resource.state === 'ready' && <AllowanceSummary usage={resource.value} />}
       </CardContent>
     </Card>
@@ -25,15 +24,22 @@ export function UsageMeter({ load }: { load: (signal: AbortSignal) => Promise<Us
 
 function AllowanceSummary({ usage: { used, remaining, limit, resetsAt } }: { usage: Usage }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-      <p className="font-medium tabular-nums">
-        {remaining === null ? 'No daily app limit' : `${remaining}${limit === null ? '' : ` of ${limit}`} AI calls left`}
-      </p>
-      <p className="text-muted-foreground">
-        {remaining === null
-          ? `${used} ${used === 1 ? 'call' : 'calls'} used today. Gemini’s quota still applies.`
-          : <>Resets <time dateTime={resetsAt}>{studyDate(resetsAt)}</time></>}
-      </p>
+    <div className="grid gap-4 text-sm tabular-nums">
+      {limit === null ? (
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-base font-semibold">{used} {used === 1 ? 'call' : 'calls'} used today</p>
+          <p className="text-muted-foreground">{remaining === null ? 'No daily app limit' : `${remaining} calls available`}</p>
+        </div>
+      ) : (
+        <Progress value={Math.min(used, limit)} max={limit} className="gap-y-3 [&_[data-slot=progress-track]]:h-3.5 [&_[data-slot=progress-track]]:bg-dashboard-progress-track">
+          <ProgressLabel className="text-base font-semibold">{used} of {limit} calls used today</ProgressLabel>
+          <span className="text-right text-muted-foreground">{limit} daily limit</span>
+        </Progress>
+      )}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 text-xs text-muted-foreground sm:text-sm">
+        <p className="flex items-center gap-2"><Info className="size-4 shrink-0" aria-hidden="true" />Gemini’s quota still applies.</p>
+        {remaining !== null && <p>Resets <time dateTime={resetsAt}>{studyDate(resetsAt)}</time></p>}
+      </div>
     </div>
   )
 }

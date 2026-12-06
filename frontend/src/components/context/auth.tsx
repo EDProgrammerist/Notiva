@@ -17,7 +17,13 @@ export function HeaderAuthControls() {
   return (
     <div className="header-action header-account">
       <Link className="button button-outline" to="/app">Dashboard</Link>
-      <UserButton />
+      <UserButton
+        appearance={{
+          elements: {
+            userButtonTrigger: { minWidth: '44px', minHeight: '44px', justifyContent: 'center' },
+          },
+        }}
+      />
     </div>
   )
 }

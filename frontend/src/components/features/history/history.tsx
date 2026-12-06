@@ -1,9 +1,11 @@
+import { ChevronRight, ClipboardCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { requestMessage } from '@/lib/axios'
 import { studyDate } from '@/lib/format'
@@ -15,6 +17,45 @@ interface HistoryProps {
   refresh: () => void
 }
 
+function quizStatusLabel({ status, questionCount }: Pick<QuizHistory, 'status' | 'questionCount'>) {
+  if (status === 'ready') return `${questionCount} questions`
+  return status === 'processing' ? 'Generating questions…' : 'Generation failed'
+}
+
+export function RecentQuizList({ quizzes, latestId }: { quizzes: QuizHistory[]; latestId?: string }) {
+  return (
+    <ul className="divide-y divide-border">
+      {quizzes.map((quiz) => {
+        const attempt = quiz.attempts[0]
+
+        return (
+          <li key={quiz.id}>
+            <Link to={'/quiz/' + quiz.id}
+              className="grid min-h-[70px] min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-1 py-2 transition-colors hover:bg-muted/70 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+              <span className="row-span-2 grid size-11 self-start place-items-center rounded-xl bg-muted text-muted-foreground sm:row-span-1 sm:size-[52px] sm:self-center" aria-hidden="true">
+                <ClipboardCheck className="size-5" />
+              </span>
+              <div className="col-start-2 row-start-1 min-w-0">
+                <p className="text-sm leading-snug font-semibold lg:text-base 2xl:text-lg 2xl:leading-[1.375rem]">Quiz from <time dateTime={quiz.createdAt}>{studyDate(quiz.createdAt)}</time></p>
+                <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:text-sm 2xl:text-base 2xl:leading-[1.203125rem]">
+                  {quizStatusLabel(quiz)}
+                  {quiz.id === latestId && ' · Latest'}
+                </p>
+              </div>
+              {attempt && (
+                <Badge variant="outline" className="col-start-2 row-start-2 border-transparent bg-success px-3 py-1 text-success-foreground tabular-nums sm:col-start-3 sm:row-start-1 lg:text-sm 2xl:text-base 2xl:leading-5">
+                  {attempt.score} / {attempt.total} ({Math.round(100 * attempt.score / attempt.total)}%)
+                </Badge>
+              )}
+              <ChevronRight className="col-start-3 row-span-2 row-start-1 size-4 text-muted-foreground sm:col-start-4 sm:row-span-1" aria-hidden="true" />
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function QuizHistoryList({ quizzes, remove, refresh }: HistoryProps) {
   if (!quizzes.length) return <p className="py-2 text-sm text-muted-foreground">Your scores and past attempts will appear after you take a quiz.</p>
 
@@ -24,11 +65,11 @@ export function QuizHistoryList({ quizzes, remove, refresh }: HistoryProps) {
         <li className="grid gap-2 py-3 first:pt-1 last:pb-0" key={quiz.id}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="min-w-0">
-              <Link className="dashboard-record-link" to={'/quiz/' + quiz.id}>
+              <Link className="rounded-sm text-sm font-semibold underline-offset-4 hover:underline" to={'/quiz/' + quiz.id}>
                 Quiz from <time dateTime={quiz.createdAt}>{studyDate(quiz.createdAt)}</time>
               </Link>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                {quiz.status === 'ready' ? `${quiz.questionCount} questions` : quiz.status === 'processing' ? 'Generating questions…' : 'Generation failed'}
+                {quizStatusLabel(quiz)}
               </p>
             </div>
             <QuizDeleteAction quiz={quiz} remove={remove} refresh={refresh} />
@@ -56,7 +97,7 @@ function PastAttempts({ quiz }: { quiz: QuizHistory }) {
       <ul className="divide-y divide-border px-3 pb-1">
         {quiz.attempts.map((attempt) => (
           <li key={attempt.id}>
-            <Link className="dashboard-attempt-link flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md py-2 text-sm"
+            <Link className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md py-2 text-sm hover:bg-muted hover:underline"
               to={'/quiz/' + quiz.id + '/results?attempt=' + attempt.id}>
               <span className="font-semibold tabular-nums">{attempt.score} of {attempt.total}</span>
               <time dateTime={attempt.createdAt} className="text-xs text-muted-foreground">{studyDate(attempt.createdAt)}</time>
@@ -97,12 +138,12 @@ function QuizDeleteAction({ quiz, remove, refresh }: Pick<HistoryProps, 'remove'
     }}>
       <AlertDialogTrigger asChild>
         <Button type="button" size="sm" variant="ghost"
-          className="min-h-9 bg-transparent text-[#B42318] hover:bg-[#FEF3F2] hover:text-[#B42318] focus-visible:bg-[#FEF3F2] focus-visible:ring-2 focus-visible:ring-[#B42318]"
+          className="min-h-9 bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-destructive"
           aria-label={'Delete quiz from ' + studyDate(quiz.createdAt)}>
           Delete
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent onCloseAutoFocus={(event) => {
+      <AlertDialogContent className="dashboard-theme text-foreground" onCloseAutoFocus={(event) => {
         if (!deleted.current) return
         event.preventDefault()
         refresh()
@@ -111,10 +152,10 @@ function QuizDeleteAction({ quiz, remove, refresh }: Pick<HistoryProps, 'remove'
           <AlertDialogTitle>Delete quiz?</AlertDialogTitle>
           <AlertDialogDescription>This permanently deletes the quiz and its past attempts.</AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p className="rounded-md bg-[#FEF3F2] px-3 py-2 text-sm text-[#B42318]" role="alert">{error}</p>}
+        {error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
         <AlertDialogFooter className="flex-col">
-          <AlertDialogCancel disabled={deleting} className="min-h-11 focus-visible:ring-0">Cancel</AlertDialogCancel>
-          <Button type="button" variant="destructive" className="min-h-11 focus-visible:ring-0" aria-disabled={deleting} aria-busy={deleting}
+          <AlertDialogCancel disabled={deleting} className="min-h-11">Cancel</AlertDialogCancel>
+          <Button type="button" variant="destructive" className="min-h-11 bg-destructive text-destructive-foreground dark:bg-destructive" aria-disabled={deleting} aria-busy={deleting}
             onClick={() => void deleteQuiz()}>
             {deleting ? 'Deleting…' : 'Delete quiz'}
           </Button>

@@ -5,13 +5,15 @@ import { Button } from '@/components/ui/button'
 export function StudyLayout() {
   const onDashboard = useMatch('/app')
 
+  if (onDashboard) return <Outlet />
+
   return (
     <div className="wrap">
       <header className="dashboard-header">
         <Button asChild variant="ghost" className="min-h-11">
-          <Link to={onDashboard ? '/' : '/app'}>
+          <Link to="/app">
             <span aria-hidden="true" className="size-2 rotate-45 border-b-2 border-l-2" />
-            {onDashboard ? 'Back to home' : 'Back to dashboard'}
+            Back to dashboard
           </Link>
         </Button>
         <UserButton />

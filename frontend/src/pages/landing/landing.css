@@ -73,7 +73,6 @@
 .landing :is(.site-nav a, .site-footer nav a, .pilot-link):hover { text-decoration: underline; }
 .landing .header-action { justify-self: end; }
 .landing .header-account { display: flex; align-items: center; gap: 0.6rem; }
-.landing .site-header .cl-userButtonTrigger { min-width: 44px; min-height: 44px; justify-content: center; }
 
 .landing .hero { position: relative; isolation: isolate; }
 .landing .hero-grid {
