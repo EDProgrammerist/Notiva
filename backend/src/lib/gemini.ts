@@ -3,7 +3,12 @@ import type { StudyImage } from '../middlewares/upload-middleware.js'
 import { MAX_QUESTIONS, MAX_TRANSCRIPT_LENGTH, MIN_TRANSCRIPT_LENGTH } from '../validators/study-input.js'
 
 export class GeminiError extends Error {
-  constructor(readonly category: string, readonly retryable: boolean, readonly tokens?: TokenUsage) {
+  constructor(
+    readonly category: string,
+    readonly retryable: boolean,
+    readonly tokens?: TokenUsage,
+    readonly provider?: { providerStatus?: string; providerReason?: string },
+  ) {
     super(category)
   }
 }
@@ -11,6 +16,26 @@ export class GeminiError extends Error {
 type TokenUsage = { inputTokens?: number; outputTokens?: number }
 type GeminiResult<T> = { value: T; tokens: TokenUsage }
 type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
+
+const providerErrorSchema = z.object({
+  error: z.object({
+    status: z.enum([
+      'INVALID_ARGUMENT', 'FAILED_PRECONDITION', 'OUT_OF_RANGE', 'UNAUTHENTICATED',
+      'PERMISSION_DENIED', 'NOT_FOUND', 'RESOURCE_EXHAUSTED', 'DEADLINE_EXCEEDED',
+      'INTERNAL', 'UNAVAILABLE', 'UNIMPLEMENTED', 'UNKNOWN',
+    ]).optional().catch(undefined),
+    message: z.string().optional(),
+    details: z.array(z.object({
+      '@type': z.string().optional(),
+      reason: z.enum([
+        'API_KEY_INVALID', 'API_KEY_EXPIRED', 'API_KEY_BLOCKED', 'API_KEY_AUTH_DISABLED',
+        'API_KEY_SERVICE_BLOCKED', 'API_KEY_IP_ADDRESS_BLOCKED', 'API_KEY_HTTP_REFERRER_BLOCKED',
+        'SERVICE_DISABLED', 'BILLING_DISABLED', 'CONSUMER_INVALID', 'RATE_LIMIT_EXCEEDED',
+        'QUOTA_EXCEEDED',
+      ]).optional().catch(undefined),
+    })).optional(),
+  }),
+})
 
 const replySchema = z.object({
   candidates: z.array(z.object({
@@ -36,6 +61,19 @@ const generatedQuizSchema = z.object({
 })
 
 export type GeneratedQuestion = z.infer<typeof generatedQuizSchema>['questions'][number]
+
+async function readProviderError(response: Response) {
+  const parsed = providerErrorSchema.safeParse(await response.json().catch(() => null))
+  if (!parsed.success) return
+
+  const { status, details, message } = parsed.data.error
+  const reason = details?.find((detail) => detail['@type'] === 'type.googleapis.com/google.rpc.ErrorInfo' && detail.reason)?.reason
+  // Some location errors come back without ErrorInfo. Log a fixed code for those responses.
+  if (status === 'FAILED_PRECONDITION' && /user location is not supported|free tier is not available in your country/i.test(message ?? '')) {
+    return { providerStatus: status, providerReason: 'LOCATION_UNSUPPORTED' }
+  }
+  return { providerStatus: status, providerReason: reason }
+}
 
 export function createGemini(apiKey: string, model: string) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
@@ -75,8 +113,8 @@ export function createGemini(apiKey: string, model: string) {
       throw new GeminiError(category, true)
     }
     if (!response.ok) {
-      await response.body?.cancel().catch(() => undefined)
-      throw new GeminiError(`http_${response.status}`, response.status === 408 || response.status >= 500)
+      const provider = await readProviderError(response)
+      throw new GeminiError(`http_${response.status}`, response.status === 408 || response.status >= 500, undefined, provider)
     }
 
     const result = replySchema.safeParse(await response.json().catch(() => null))

@@ -23,7 +23,10 @@ export function requestStudyOutput(database: Database, limits: AiLimits, owner: 
           const latencyMs = Date.now() - startedAt
           await withStudyUser(database, owner.userId, (transaction) =>
             recordCall(transaction, owner.userId, reservationId, { ...failure.tokens, status: 'failed', latencyMs }))
-          console.error({ operation: owner.operation, status: 'failed', category: failure.category, model: limits.model, latencyMs })
+          console.error({
+            operation: owner.operation, status: 'failed', category: failure.category,
+            ...failure.provider, model: limits.model, latencyMs,
+          })
           if (attempt > 0 || !failure.retryable) throw failure
           await new Promise((resolve) => setTimeout(resolve, 800))
           const retry = await withStudyUser(database, owner.userId, async (transaction) => {
