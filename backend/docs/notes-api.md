@@ -52,13 +52,11 @@ Responses follow the API envelope: `{ "code": 200, "status": "success", "data": 
 
 Rules:
 
-- Allowed types: JPEG, PNG, and WebP. The server checks the real type from the file's bytes with `file-type`, not only the `Content-Type` header the client sent.
+- JPEG, PNG, WebP, HEIC, and HEIF still photos are supported. The server identifies the type from the file bytes with `file-type` and sends that MIME type to Gemini.
 - Limits are five files, 5 MiB per file, and 14 MiB combined.
 - Files are held in memory only while the transcription job runs. Images are never written to the database, and the buffers are discarded when the job ends.
 - Page order is the order of the files in the request.
 - The upload counts toward the user's daily limit and the burst rate limit.
-
-HEIC and HEIF are pending live testing. Uploads currently accept JPEG, PNG, and WebP.
 
 When transcription finishes, the note's status becomes `ready` and its `transcript` is filled. When the image is unreadable or the text is too short to quiz on, the status becomes `failed` with an error message.
 

@@ -14,7 +14,7 @@ Notiva turns photos of handwritten or printed study notes into practice quizzes.
 
 ## Features
 
-- **Upload note photos.** Add up to five JPEG, PNG, or WebP images in reading order. Each image can be up to 5 MiB, with a combined limit of 14 MiB.
+- **Upload note photos.** Add up to five JPEG, PNG, WebP, HEIC, or HEIF images in reading order. Each image can be up to 5 MiB, with a combined limit of 14 MiB.
 - **Review and edit the transcript.** Gemini reads the photos, and you can correct the extracted text before generating a quiz.
 - **Generate a practice quiz.** Request 10–30 questions and choose multiple choice, true/false, or both.
 - **Review answers and retake quizzes.** See your score, explanations, and supporting excerpts. Reopen saved quizzes and view your past attempts from the dashboard.

@@ -79,7 +79,7 @@ function ResultsScreen({ id, attemptId }: { id: string; attemptId: string }) {
         <h1>Quiz results</h1>
         <Button asChild variant="outline"><Link to={'/quiz/' + id}>Retake quiz</Link></Button>
       </div>
-      <p className="study-score">{attempt.score} of {attempt.total} correct</p>
+      <p className="study-score font-display tabular-nums">{attempt.score} of {attempt.total} correct</p>
       <ol className="study-list">
         {review.map((answer, index) => (
           <li className="study-panel study-stack" key={answer.questionId}>

@@ -33,7 +33,7 @@ export function StudyStreakCard() {
         action={<Badge variant="outline" className="text-muted-foreground">Preview</Badge>} />
       <CardContent className="flex flex-col gap-4 px-5 sm:px-6 xl:flex-row xl:items-center xl:gap-5">
         <div className="shrink-0 xl:w-[29%] xl:border-r xl:border-border">
-          <p className="text-4xl leading-tight font-bold tracking-tight text-dashboard-streak-number 2xl:text-[2.625rem] 2xl:leading-[2.8125rem]">{days} days</p>
+          <p className="font-display text-4xl leading-tight font-bold tracking-tight text-dashboard-streak-number tabular-nums 2xl:text-[2.625rem] 2xl:leading-[2.8125rem]">{days} days</p>
           <p className="mt-1 text-sm text-muted-foreground">Current streak</p>
         </div>
         <ul aria-label="Study activity this week" className="grid w-full grid-cols-7 gap-1.5">

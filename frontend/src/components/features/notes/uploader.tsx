@@ -5,8 +5,18 @@ import { Button } from '@/components/ui/button'
 import { requestMessage } from '@/lib/axios'
 import type { Note } from '@/types/study'
 
-const supportedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const supportedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'])
+const photoExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']
+const photoAccept = [...supportedTypes, ...photoExtensions].join(',')
+const photoFormats = 'JPEG, PNG, WebP, HEIC, or HEIF'
 const mebibyte = 1024 ** 2
+
+function hasSupportedPhotoType({ name, type }: File) {
+  if (supportedTypes.has(type)) return true
+  if (type && type !== 'application/octet-stream') return false
+  const filename = name.toLowerCase()
+  return photoExtensions.some((extension) => filename.endsWith(extension))
+}
 
 interface NoteUploaderProps {
   upload: (photos: File[], requestId: string, onProgress: (percent: number | null) => void) => Promise<Note>
@@ -35,7 +45,7 @@ export function NoteUploader({ upload, onUploaded }: NoteUploaderProps) {
     if (!selected.length) return
     const next = [...photos, ...selected]
     if (next.length > 5) return setError('You can add up to five photos.')
-    if (selected.some((photo) => !supportedTypes.has(photo.type))) return setError('Choose JPEG, PNG, or WebP photos.')
+    if (!selected.every(hasSupportedPhotoType)) return setError(`Choose ${photoFormats} photos.`)
     if (selected.some((photo) => photo.size === 0 || photo.size > 5 * mebibyte)) return setError('Each photo must be non-empty and at most 5 MiB.')
     if (next.reduce((total, photo) => total + photo.size, 0) > 14 * mebibyte) return setError('Keep the full upload at 14 MiB or less.')
     replacePhotos(next)
@@ -79,8 +89,8 @@ export function NoteUploader({ upload, onUploaded }: NoteUploaderProps) {
       <div className="study-stack">
         <label htmlFor="note-photos">Choose note photos</label>
         <input id="note-photos" className="study-file" type="file" multiple
-          accept="image/jpeg,image/png,image/webp" aria-describedby="photo-limits" disabled={busy} onChange={addPhotos} />
-        <p className="study-muted" id="photo-limits">Up to 5 JPEG, PNG, or WebP photos. 5 MiB each and 14 MiB combined.</p>
+          accept={photoAccept} aria-describedby="photo-limits" disabled={busy} onChange={addPhotos} />
+        <p className="study-muted" id="photo-limits">Up to 5 {photoFormats} photos of handwritten or printed notes. 5 MiB each and 14 MiB combined.</p>
       </div>
       {photos.length > 0 && (
         <ol className="study-list">

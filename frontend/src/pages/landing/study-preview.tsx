@@ -71,12 +71,12 @@ export function StudyPreview() {
       </header>
       {complete ? (
         <div className="preview-body preview-complete">
-          <p className="preview-score" aria-live="polite"><strong>{score} / {practiceQuestions.length}</strong> correct</p>
+          <p className="preview-score" aria-live="polite"><strong className="font-display">{score} / {practiceQuestions.length}</strong> correct</p>
           <button className="button button-dark" type="button" onClick={restart}>Try the sample again <Icon name="arrow" /></button>
         </div>
       ) : (
         <form className="preview-body" onSubmit={submit}>
-          <div className="preview-meta"><span>Question {questionIndex + 1} of {practiceQuestions.length}</span><span>{question.type}</span></div>
+          <div className="preview-meta"><span className="tabular-nums">Question {questionIndex + 1} of {practiceQuestions.length}</span><span>{question.type}</span></div>
           <fieldset disabled={checked}>
             <legend>{question.prompt}</legend>
             <div className="preview-options">

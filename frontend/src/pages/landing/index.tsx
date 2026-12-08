@@ -42,7 +42,7 @@ const starterSteps = ['Create an account', 'Continue with Google or Facebook', '
 const questions = [
   {
     title: 'Which photos can I use?',
-    answer: 'Start with clear JPEG, PNG, or WebP photos. You can use printed pages or handwriting. Keep the text well lit and fill the frame with the page.',
+    answer: 'Use clear JPEG, PNG, WebP, HEIC, or HEIF photos of handwritten or printed pages. Keep the text well lit and fill the frame with the page.',
   },
   {
     title: 'What if my notes only cover a little material?',
@@ -56,7 +56,7 @@ const questions = [
 
 function Brand() {
   return (
-    <a className="brand" href="#top">
+    <a className="brand font-display" href="#top">
       <img className="brand-icon" src="/notiva-logo.png" alt="" width={35} height={35} />
       Notiva
     </a>
@@ -85,7 +85,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
           <div className="hero-grid wrap">
             <div className="hero-title">
               <Rays />
-              <h1>Your notes.<br />Your <em className="accent-word">next quiz.</em></h1>
+              <h1>Your notes.<br />Your <em className="accent-word accent">next quiz.</em></h1>
             </div>
             <div className="hero-copy">
               <p>Turn up to 5 pages of study notes into a practice quiz. Upload photos, check the transcript, and see where each answer came from.</p>
@@ -108,7 +108,7 @@ export function LandingPage({ authControls }: { authControls: ReactNode }) {
 
         <dl className="study-facts wrap" aria-label="Quiz details">
           {studyFacts.map(({ figure, label }) => (
-            <div key={label}><dt>{label}<span className="fact-divider" aria-hidden="true" data-decor="" /></dt><dd>{figure}</dd></div>
+            <div key={label}><dt>{label}<span className="fact-divider" aria-hidden="true" data-decor="" /></dt><dd className="font-display tabular-nums">{figure}</dd></div>
           ))}
         </dl>
 

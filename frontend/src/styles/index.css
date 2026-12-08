@@ -5,7 +5,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-display: "Outfit", "Inter", system-ui, sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "Playfair Display", Georgia, serif;
+}
+
 @theme inline {
+  --font-sans: var(--font-ui);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -38,14 +45,30 @@
 }
 
 @font-face {
-  font-family: Inter;
+  font-family: "Inter";
   src: url('/fonts/inter-variable.woff2') format('woff2');
   font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Outfit";
+  src: url('/fonts/outfit-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url('/fonts/playfair-display-italic-latin.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: italic;
   font-display: swap;
 }
 
 :root {
-  font-family: Inter, system-ui, sans-serif;
   color: #211e1b;
   background: #fffdf8;
   font-synthesis: none;
@@ -169,8 +192,13 @@
   color: var(--destructive);
 }
 
-body { min-width: 320px; }
+body { min-width: 320px; font-family: var(--font-ui); }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); letter-spacing: -0.02em; }
 h1, h2, h3 { text-wrap: balance; }
+@utility accent {
+  font-family: var(--font-accent);
+  font-style: italic;
+}
 a, button, summary { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid #3a41a3; outline-offset: 4px; }
 ::selection { background: #ffbc4f; color: var(--ink); }
@@ -192,7 +220,7 @@ section[id], main[id] { scroll-margin-top: 1rem; }
 
 .dashboard-header { display: flex; align-items: center; gap: 0.6rem; justify-content: space-between; min-height: 4.5rem; border-bottom: 1px solid var(--border); }
 .study-main { width: min(100%, 48rem); margin-inline: auto; padding-block: clamp(2rem, 6vw, 4rem); }
-.study-main h1 { font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.12; }
+.study-main h1 { font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 800; line-height: 1.12; }
 .study-main h2, .study-main legend, .study-main form label:not(.study-choice) { font-size: 1.05rem; font-weight: 700; }
 .study-main legend { margin-bottom: 0.55rem; }
 .study-main a:not([data-slot]) { text-decoration: underline; text-underline-offset: 0.2em; }
@@ -238,7 +266,7 @@ section[id], main[id] { scroll-margin-top: 1rem; }
   padding-block: clamp(1.5rem, 5vh, 3rem);
   text-align: center;
 }
-.auth-page > h1 { margin-block: 0.75rem 0.5rem; font-size: clamp(1.875rem, 5vw, 2.625rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.04em; }
+.auth-page > h1 { margin-block: 0.75rem 0.5rem; font-size: clamp(1.875rem, 5vw, 2.625rem); font-weight: 800; line-height: 1.1; }
 .auth-page > p { color: var(--muted-foreground); line-height: 1.6; }
 .auth-page > .button, .auth-form { margin-top: 1.5rem; }
 .auth-form { width: min(100%, 25rem); text-align: start; }

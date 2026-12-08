@@ -4,7 +4,7 @@ import multer from 'multer'
 import { ApiError } from '../lib/api-error.js'
 import { MAX_IMAGE_BYTES, MAX_PAGES, MAX_UPLOAD_BYTES } from '../validators/study-input.js'
 
-const supported = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const supported = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'])
 export type StudyImage = { mimeType: string; bytes: Buffer }
 
 export function acceptPhotoUpload(): RequestHandler {
@@ -45,7 +45,7 @@ export async function validatePhotos(files: Express.Request['files']): Promise<S
   }
   return Promise.all(files.map(async (file) => {
     const detected = await fileTypeFromBuffer(file.buffer).catch(() => undefined)
-    if (!detected || !supported.has(detected.mime)) throw new ApiError(415, 'Use JPEG, PNG, or WebP photos.')
+    if (!detected || !supported.has(detected.mime)) throw new ApiError(415, 'Use JPEG, PNG, WebP, HEIC, or HEIF photos.')
     return { bytes: file.buffer, mimeType: detected.mime }
   }))
 }

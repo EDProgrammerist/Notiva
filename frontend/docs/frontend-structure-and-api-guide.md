@@ -39,7 +39,7 @@ For example, the dashboard page (`pages/app/home/index.tsx`) uses `PageHeader`, 
 
 A feature component understands a particular part of the application:
 
-- `NoteUploader` owns file selection, client-side checks and resizing, the upload request, and upload errors.
+- `NoteUploader` owns file selection, client-side checks, the upload request, and upload errors.
 - `TranscriptEditor` fetches one note, waits until transcription finishes, and lets the user correct the text.
 - `QuizGenerateForm` owns the question count and type options, submits the request, and navigates to the quiz page.
 - `QuizPlayer` fetches one quiz, waits until generation finishes, tracks the user's answers, and submits the attempt.
@@ -172,10 +172,8 @@ Do not set the `Content-Type` header yourself. The browser adds it with the boun
 Before uploading, `NoteUploader` should:
 
 - Accept only the image types the API accepts, and limit the number of pages and the size per file.
-- Shrink large photos with `lib/image-resize.ts` (for example, to about 1600px on the long edge). This speeds up the upload and reduces the AI cost per image.
+- Send the selected photo bytes directly, including HEIC and HEIF, so the picker works without browser image decoding.
 - Keep the page order explicit, since the order affects the transcript.
-
-Many browsers cannot draw HEIC photos (the default on some phones) to a canvas, so resizing may fail for them. Decide during planning whether the server converts HEIC or the UI rejects it with a clear message.
 
 ### Manage request state in the feature
 

@@ -22,7 +22,7 @@ const navigationItem = 'flex min-h-12 w-full items-center gap-3.5 rounded-xl px-
 function SidebarNavigation({ onNavigate, onSettings }: { onNavigate?: () => void; onSettings: () => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto px-5 pb-9 pt-7">
-      <Link to="/" className="mb-11 flex min-h-11 w-fit items-center gap-3 rounded-md px-3 text-2xl font-semibold tracking-tight" onClick={onNavigate}>
+      <Link to="/" className="mb-11 flex min-h-11 w-fit items-center gap-3 rounded-md px-3 font-display text-2xl font-semibold tracking-tight" onClick={onNavigate}>
         <img src="/notiva-logo.png" alt="" width={36} height={36} className="size-9 shrink-0 object-contain dark:rounded-md dark:bg-dashboard-icon-tile" /> Notiva
       </Link>
       <nav aria-label="Study navigation" className="grid gap-2 border-b border-border pb-6">

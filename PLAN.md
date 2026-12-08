@@ -9,12 +9,12 @@ Notiva is a personal web project that turns photos of study notes into practice 
 - **Users.** Adult college students who study from handwritten or printed notes.
 - **Main job.** Turn a set of notes into a quiz that helps the student recall what they studied and understand missed answers.
 - **V1 scope.** A public landing page, direct sign-up and sign-in with Google or Facebook through Clerk, photo upload, transcript review, quiz generation, automatic scoring, saved quizzes and scores, retakes, and deletion.
-- **Later.** Pasted notes, PDFs, short-answer questions, difficulty controls, spaced repetition, and payment plans.
+- **Later.** Mixed-language notes, pasted notes, PDFs, short-answer questions, difficulty controls, spaced repetition, and payment plans.
 
 ## Core flows
 
 1. **First visit.** A friend opens the shared link, creates an account or signs in with Google or Facebook, and lands on the study dashboard.
-2. **Upload notes.** The student selects up to five photos of clear handwriting or print in reading order. Accept JPEG, PNG, and WebP, with HEIC and HEIF included after live smoke tests. Explain free-tier Google data use before uploading.
+2. **Upload notes.** The student selects up to five photos of clear handwriting or print in reading order. Accept JPEG, PNG, WebP, HEIC, and HEIF still photos. Explain free-tier Google data use before uploading.
 3. **Review the transcript.** Express starts transcription. React shows progress until the transcript is ready. The student can correct it or continue immediately. The app retains the text and releases the image buffers when processing ends.
 4. **Create a quiz.** The student requests 10–30 questions and chooses multiple choice, true/false, or both. Generate in the dominant language of the reviewed notes. If a request for 20 yields 12 supported questions, offer the 12 and explain the shortfall. Below 10, ask for more material.
 5. **Take and review the quiz.** After submission, show the score, correct answers, brief explanations, and supporting excerpts. The student can retake the saved quiz and see previous scores.
@@ -95,13 +95,14 @@ The landing page describes the study tool and links to account creation. Dashboa
 
 - Run lint and builds in both apps. Use a test database to cover ownership, invalid sessions, deletion and webhook replay, upload limits, duplicate submissions, atomic quota checks, and interrupted jobs.
 - Test exact-count quizzes, reduced quizzes with at least 10 supported questions, and notes that cannot support 10. Verify automatic scoring and saved scores across retakes.
-- Smoke-test the deployed flow on mobile and desktop, with live Gemini tests for handwriting, printed notes, mixed languages, HEIC and HEIF, and a 30-question request. Check that the source excerpts actually support the answers.
+- Smoke-test the deployed flow on mobile and desktop, with live Gemini tests for handwriting, printed notes, HEIC, and HEIF. Check that the source excerpts actually support the answers.
+- A friend reached question 2 of a 30-question quiz on a phone. Keep submission, scoring, and retakes in the end-to-end pilot check.
 - Verify that a new account can sign up and then sign back in with each provider on the hosted preview. Have two friends try the phone flow with non-sensitive notes, from upload and transcript editing through quiz review and a saved retake.
 
 ## ASSUMPTIONS
 
 - Use Node.js 24 LTS, npm, and ESLint. Default to 10 questions at a single pilot difficulty.
-- Start with 5 MiB per image and 14 MiB total per upload. The total leaves room for base64 encoding and instructions within Gemini’s 20 MB inline request limit. Pass supported iPhone formats directly once the selected model passes the smoke tests. [Gemini image limits](https://aistudio.google.com/docs/image-understanding#inline-image)
+- Start with 5 MiB per image and 14 MiB total per upload. The total leaves room for base64 encoding and instructions within Gemini’s 20 MB inline request limit. Send supported iPhone photo formats directly. [Gemini image limits](https://aistudio.google.com/docs/image-understanding#inline-image)
 - Start with the configurable `gemini-3.8-flash` model. Expect one transcription call and one generation call for a normal study flow. [Gemini model](https://aistudio.google.com/docs/models/gemini-3.8-flash)
 - Align the daily app limit with Gemini's Pacific-time reset and display it in the student's local time. Regeneration creates a separate quiz and uses quota. [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
 
@@ -109,4 +110,4 @@ The landing page describes the study tool and links to account creation. Dashboa
 
 1. **Gemini eligibility and data use.** Confirm the friends test fits Google's restrictions before sharing the link. The app's image deletion and Google's processing are governed by their respective retention rules. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 2. **Free capacity and latency.** Actual project limits, simultaneous demand, five-page processing times, and Render cold starts need measurement before setting pilot capacity. [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) · [Render free hosting](https://render.com/docs/free)
-3. **Transcription and question quality.** Clear handwriting, mixed-language notes, and iPhone formats need live verification. A quote can match the transcript while still failing to support the answer, so inspect examples during the dry run.
+3. **Transcription and question quality.** Verify clear handwriting and iPhone formats during the friends test. Check samples to confirm that source excerpts actually support the answers.

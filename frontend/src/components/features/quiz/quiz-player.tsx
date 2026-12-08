@@ -50,7 +50,7 @@ export function QuizPlayer({ quiz, submit, onSubmitted }: QuizPlayerProps) {
 
   return (
     <form className="study-panel study-stack" onSubmit={advance}>
-      <p className="study-muted" role="status">Question {position + 1} of {quiz.questions.length}</p>
+      <p className="study-muted tabular-nums" role="status">Question {position + 1} of {quiz.questions.length}</p>
       <fieldset className="study-stack" disabled={busy}>
         <legend>{question.prompt}</legend>
         {question.options.map((option) => (

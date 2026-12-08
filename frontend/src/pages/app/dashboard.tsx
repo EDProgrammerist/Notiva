@@ -49,7 +49,7 @@ export function DashboardPage() {
     <DashboardShell search={search} onSearch={setSearch}>
       <header className="flex flex-wrap items-center justify-between gap-4 lg:flex-nowrap">
         <div className="min-w-0">
-          <h1 className="text-3xl leading-tight font-bold tracking-[-0.035em] sm:text-4xl lg:text-[2.75rem] 2xl:text-[2.875rem] 2xl:leading-[3.4375rem] 2xl:font-[750] 2xl:tracking-[-0.024em]">Study Dashboard</h1>
+          <h1 className="text-3xl leading-tight font-bold sm:text-4xl lg:text-[2.75rem] 2xl:text-[2.875rem] 2xl:leading-[3.4375rem] 2xl:font-[750]">Study Dashboard</h1>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base lg:text-lg">
             Turn your notes into quizzes, track your progress, and stay consistent with your studies.
           </p>

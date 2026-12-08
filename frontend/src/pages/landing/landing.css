@@ -1,18 +1,3 @@
-@font-face {
-  font-family: Outfit;
-  src: url('/fonts/outfit-latin.woff2') format('woff2');
-  font-weight: 400 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Playfair Display';
-  src: url('/fonts/playfair-display-italic-latin.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 500;
-  font-display: swap;
-}
-
 .landing {
   --landing-amber: #f9c265;
   --landing-cream: #fef5e6;
@@ -31,7 +16,6 @@
   container: landing / inline-size;
   background: var(--landing-white);
   color: var(--landing-ink);
-  font-family: Outfit, Inter, sans-serif;
   font-size: 1.0625rem;
 }
 
@@ -41,7 +25,7 @@
 .landing .skip-link { position: absolute; clip-path: inset(50%); transform: none; }
 .landing .skip-link:focus { position: static; display: flex; width: fit-content; margin: 0.5rem auto; clip-path: none; }
 .landing :is(section, main)[id] { scroll-margin-top: 0; }
-.landing h1, .landing h2 { font-weight: 500; letter-spacing: normal; line-height: 1.03; }
+.landing h1, .landing h2 { font-weight: 500; line-height: 1.03; }
 .landing h2 { font-size: clamp(2.45rem, 4.25vw, 4rem); }
 .landing p { line-height: 1.6; }
 
@@ -102,7 +86,9 @@
   border-radius: 100vmax;
   color: var(--landing-ink);
   background: var(--landing-petal);
-  font: italic 500 0.92em / 1.03 'Playfair Display', Georgia, serif;
+  font-size: 0.92em;
+  font-weight: 500;
+  line-height: 1.03;
   white-space: nowrap;
 }
 .hero .accent-word, .pilot-inner .accent-word { color: var(--landing-cream); background: var(--landing-charcoal); border-color: var(--landing-charcoal); }
