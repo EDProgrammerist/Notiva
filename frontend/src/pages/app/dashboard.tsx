@@ -6,6 +6,7 @@ import { DashboardCardHeading } from '@/components/features/dashboard/card-headi
 import { DashboardShell } from '@/components/features/dashboard/shell'
 import { StudyStreakCard } from '@/components/features/dashboard/streak'
 import { QuizHistoryList, RecentQuizList } from '@/components/features/history/history'
+import { DeleteNoteAction } from '@/components/features/notes/delete-note-action'
 import { NoteProgress } from '@/components/features/notes/note-progress'
 import { UsageMeter } from '@/components/features/usage/usage-meter'
 import { Button } from '@/components/ui/button'
@@ -38,6 +39,12 @@ export function DashboardPage() {
     historyHeading.current?.focus()
   }
 
+  function refreshAfterNoteDeletion() {
+    notes.retry()
+    quizzes.retry()
+    document.getElementById('saved-notes')?.focus()
+  }
+
   return (
     <DashboardShell search={search} onSearch={setSearch}>
       <header className="flex flex-wrap items-center justify-between gap-4 lg:flex-nowrap">
@@ -60,7 +67,9 @@ export function DashboardPage() {
             {notes.resource.state === 'failed' && <ErrorMessage message={notes.resource.message} retry={notes.retry} />}
             {notes.resource.state === 'ready' && (visibleNotes.length ? (
               <ul className="grid gap-2.5" aria-label="Saved notes">
-                {visibleNotes.map((note) => <NoteRow key={note.id} note={note} />)}
+                {visibleNotes.map((note) => (
+                  <NoteRow key={note.id} note={note} remove={api.notes.remove} onDeleted={refreshAfterNoteDeletion} />
+                ))}
               </ul>
             ) : <p className="py-2 text-sm text-muted-foreground">{query ? 'No notes match your search.' : 'Upload photos of your notes to create your first quiz.'}</p>)}
           </CardContent>
@@ -100,7 +109,11 @@ export function DashboardPage() {
   )
 }
 
-function NoteRow({ note }: { note: NoteSummary }) {
+function NoteRow({ note, remove, onDeleted }: {
+  note: NoteSummary
+  remove: (id: string) => Promise<void>
+  onDeleted: () => void
+}) {
   const notePath = '/notes/' + note.id
   const date = studyDate(note.createdAt)
 
@@ -118,15 +131,18 @@ function NoteRow({ note }: { note: NoteSummary }) {
             </p>
           </div>
         </div>
-        {note.status === 'ready' ? (
-          <Button asChild variant="outline" size="sm" className="min-h-11 rounded-lg border-primary/65 bg-card px-3.5 text-primary hover:text-primary dark:border-primary/65 dark:bg-card dark:hover:bg-accent">
-            <Link to={notePath + '#generate-quiz'} aria-label={'Generate quiz from notes uploaded ' + date}>
-              <Sparkles aria-hidden="true" />Generate Quiz
-            </Link>
-          </Button>
-        ) : (
-          <Button type="button" variant="outline" size="sm" className="min-h-11" disabled>Generate Quiz</Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {note.status === 'ready' ? (
+            <Button asChild variant="outline" size="sm" className="min-h-11 rounded-lg border-primary/65 bg-card px-3.5 text-primary hover:text-primary dark:border-primary/65 dark:bg-card dark:hover:bg-accent">
+              <Link to={notePath + '#generate-quiz'} aria-label={'Generate quiz from notes uploaded ' + date}>
+                <Sparkles aria-hidden="true" />Generate Quiz
+              </Link>
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" size="sm" className="min-h-11" disabled>Generate Quiz</Button>
+          )}
+          <DeleteNoteAction noteId={note.id} remove={remove} onDeleted={onDeleted} label={`Delete note from ${date}`} />
+        </div>
       </div>
       {note.status === 'processing' && <div className="pt-1"><NoteProgress stage="processing" /></div>}
       {note.status === 'failed' && (

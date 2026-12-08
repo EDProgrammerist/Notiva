@@ -1,6 +1,6 @@
 # Notiva
 
-![Notiva artwork showing a student turning study notes into a practice quiz](docs/assets/notiva.png)
+![Notiva artwork showing a student turning study notes into a practice quiz](frontend/src/assets/notiva.png)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
@@ -83,14 +83,13 @@ Open [the app on port 5173](http://localhost:5173). Express listens on port `700
 ```text
 Notiva/
 ├── frontend/
-│   ├── src/          # Pages, components, and API services
+│   ├── src/          # Pages, components, API services, and artwork
 │   ├── public/       # Fonts and branding assets
 │   └── docs/         # Frontend structure and API guide
 ├── backend/
 │   ├── src/          # Express API, job queue, and persistence
 │   ├── drizzle/      # Database migrations
 │   └── docs/         # API contract and service setup guides
-├── docs/assets/      # README artwork
 └── PLAN.md           # Product scope and architecture
 ```
 

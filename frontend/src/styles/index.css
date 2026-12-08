@@ -69,6 +69,8 @@
   --accent-foreground: var(--ink);
   --destructive: #9b2d21;
   --destructive-foreground: var(--paper);
+  --destructive-confirm: #b42318;
+  --destructive-confirm-fill: #861c14;
   --success: var(--dashboard-success);
   --success-foreground: var(--dashboard-success-foreground);
   --input: #a89e8e;

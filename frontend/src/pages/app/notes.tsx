@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ErrorMessage, LoadingState } from '@/components/common/feedback'
+import { DeleteNoteAction } from '@/components/features/notes/delete-note-action'
 import { NoteProgress } from '@/components/features/notes/note-progress'
 import { TranscriptEditor } from '@/components/features/notes/transcript-editor'
 import { NoteUploader } from '@/components/features/notes/uploader'
 import { Button } from '@/components/ui/button'
 import { useResource } from '@/hooks/use-resource'
 import { useStudyApi } from '@/lib/auth-token'
-import { requestMessage } from '@/lib/axios'
 import type { Note } from '@/types/study'
 
 const transcriptionPending = (note: Note) => note.status === 'processing'
@@ -36,21 +36,6 @@ function NoteScreen({ id }: { id: string }) {
   const { notes, quizzes } = useStudyApi()
   const load = useCallback((signal: AbortSignal) => notes.get(id, signal), [id, notes])
   const { resource, retry } = useResource(load, transcriptionPending)
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState('')
-
-  async function removeNote() {
-    if (deleting || !window.confirm('Delete this note and all of its quizzes and attempts?')) return
-    setDeleting(true)
-    setError('')
-    try {
-      await notes.remove(id)
-      void navigate('/app', { replace: true })
-    } catch (failure) {
-      setError(requestMessage(failure))
-      setDeleting(false)
-    }
-  }
 
   if (resource.state === 'loading') return <LoadingState>Loading note…</LoadingState>
   if (resource.state === 'failed') return <ErrorMessage message={resource.message} retry={retry} />
@@ -60,9 +45,8 @@ function NoteScreen({ id }: { id: string }) {
     <div className="study-stack">
       <div className="study-heading">
         <h1>Review your notes</h1>
-        <Button type="button" variant="outline" onClick={removeNote} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete note'}</Button>
+        <DeleteNoteAction noteId={id} remove={notes.remove} onDeleted={() => void navigate('/app', { replace: true })} />
       </div>
-      {error && <ErrorMessage message={error} />}
       {note.status !== 'failed' && (
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <NoteProgress stage={note.status} />
